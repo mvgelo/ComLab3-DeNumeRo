@@ -1,0 +1,32 @@
+"use client";
+import TextInput from "@/app/components/TextInput";
+import AssignmentsEditor from "../AssignmentsEditor";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import ManagementHeader from "../ManagementHeader";
+import { Eye, EyeOff, UserPlus } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+import StaffDirectory from "./StaffDirectory";
+
+type Subject = { id: string; code: string; name: string };
+type Assignment = { subjectId: string; grade: string; section: string };
+const emptyAssignment = (): Assignment => ({ subjectId: "", grade: "GRADE 7", section: "" });
+
+export default function AdminUsersPage() {
+  const [refresh, setRefresh] = useState(0);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [checkingRole, setCheckingRole] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [role, setRole] = useState("Teacher");
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([emptyAssignment()]);
+  const [showPassword, setShowPassword] = useState(false);
+  const loadSubjects = useCallback(() => fetch("/api/subjects", { cache: "no-store" }).then(r => r.json()).then((data: { subjects?: Subject[] }) => setSubjects(data.subjects ?? [])), []);
+  useEffect(() => { const client = createClient(); client.auth.getUser().then(async ({ data }) => { if (data.user) { const result = await client.from("profiles").select("role").eq("id", data.user.id).maybeSingle(); setIsAdmin(result.data?.role === "Admin"); } setCheckingRole(false); }); void loadSubjects(); }, [loadSubjects]);
+  async function createAccount(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const element = event.currentTarget, form = new FormData(element); setLoading(true); setError(""); setMessage(""); const response = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fullName: form.get("fullName"), email: form.get("email"), password: form.get("password"), role, assignments: role === "Teacher" ? assignments : [] }) }); const result = await response.json() as { error?: string; qrValue?: string }; if (!response.ok) setError(result.error || "Unable to create account."); else { setRefresh(value => value + 1); setMessage(`${role} account and assignments created successfully.`); element.reset(); setAssignments([emptyAssignment()]); setShowPassword(false); } setLoading(false); }
+  if (checkingRole) return <><ManagementHeader title="Staff accounts" description="Manage staff access and teaching assignments." /><p role="status">Checking permissions...</p></>;
+  if (!isAdmin) return <><ManagementHeader title="Staff accounts" description="Manage staff access and teaching assignments." /><p role="alert">Only administrators can manage staff and subjects.</p></>;
+  return <><ManagementHeader title="Staff accounts" description="Manage staff access and teaching assignments." /><div className="admin-columns"><section className="data-panel management-panel"><div className="management-form"><h2>Create staff account</h2><form onSubmit={createAccount} className="auth-form"><label>Account type<select name="role" value={role} onChange={e => setRole(e.target.value)}><option value="Teacher">Teacher</option><option value="Admin">Administrator</option></select></label><label>Full name<TextInput name="fullName" placeholder="e.g. Maria L. Santos" required /></label><div className="form-two"><label>Email address<TextInput name="email" placeholder="e.g. teacher@school.edu.ph" type="email" required /></label><label>Temporary password<div className="password-field"><TextInput name="password" placeholder="At least 8 characters" type={showPassword ? "text" : "password"} minLength={8} required /><button type="button" onClick={() => setShowPassword(current => !current)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label></div>{role === "Teacher" && <AssignmentsEditor value={assignments} onChange={setAssignments} subjects={subjects} disabled={loading} />}{error && <p className="auth-error">{error}</p>}{message && <p className="auth-success">{message}</p>}<button className="primary-button full-button" disabled={loading}><UserPlus size={17} />{loading ? "Creating..." : "Create staff account"}</button></form></div></section><section className="data-panel management-panel"><StaffDirectory refresh={refresh} subjects={subjects} /></section></div></>;
+}

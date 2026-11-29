@@ -1,0 +1,23 @@
+DiNumeRo — VISITOR AND TEACHER PORTALS
+
+Use comlab3-dinumero-portals-updated.zip for the full source project.
+If your Supabase database is at 0012, apply 0013_visitor_and_teacher_portals.sql
+before deploying the updated application. For earlier installations, follow
+the migration order in README.md. Keep your existing .env.local settings.
+
+Guest services supports attendance and administrator-approved borrowing.
+Choose the visitor role, then select a previous school or enter a new name.
+Visiting students enter a 12-digit LRN. New organizations become suggestions
+after a successful visit or loan. The teacher/parent visit form is separate.
+
+Attendance records have separate school student and visitor lists. Each list
+has its own pagination and CSV export. The search, dates and subject apply to
+both lists. Teachers see the records available under their assignments.
+
+My classes shows assigned subjects, grades and sections. Teachers can request
+additional assignments. New request decisions show the reviewer's name and time.
+Older decisions have no stored reviewer identity.
+
+To delete several entries, open Edit list (or the directory's Edit button),
+select the rows across pages, and confirm Delete selected. Save or cancel any
+unsaved field changes before deleting records.
