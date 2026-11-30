@@ -1,5 +1,14 @@
 # Change notes (moved from the old README)
 
+## Compact UI pass and staff quick sign-in
+
+- **Whitespace:** page padding, card padding, table rows, form gaps, buttons and the kiosk screens are all tighter. Table rows default to 10 per page.
+- **One toolbar pattern for every list:** title on the left, then search, filters and actions on the same row. The "Edit list" button, the equipment type filter and Refresh no longer sit on rows of their own (`ToolbarPortal`, `findToolbarHost`). Every list uses the label "Edit list" and the placeholder names what is being searched.
+- **Forms:** panel titles use one font everywhere, forms are as wide as the tables below them, and short forms (school choices) put their fields and the button on one row.
+- **Sidebar:** the account name no longer runs under the sign-out button, labels truncate cleanly, and the sidebar can be resized by dragging its right edge (arrow keys work, double-click resets). The width is remembered per browser.
+- **Welcome page:** the second line of each headline matches the first (no lighter weight or colour). "Choose your role to continue" is a plain hint, not a button, because the whole page is clickable.
+- **Staff sign-in:** Select your role now opens the sign-in for that role. Administrators can sign in with a password, a personal QR code, or email + a 6-digit PIN. Teachers can use a password or QR. Each person creates their QR (and the administrator's PIN) under My account. Apply `0014_staff_quick_sign_in.sql`. Only hashes are stored. The return-approval QR and PIN used at the kiosk are unchanged and separate.
+
 ## October 23 kiosk feedback update (local only)
 
 The six requirements from the Comlab document are mapped in [docs/kiosk-feedback.md](docs/kiosk-feedback.md).

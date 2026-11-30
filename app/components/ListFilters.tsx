@@ -1,7 +1,8 @@
 "use client";
 import { Search } from "lucide-react";
 
-export default function ListFilters({ search, onSearch, from, to, onFrom, onTo }: {
+export default function ListFilters({ search, onSearch, from, to, onFrom, onTo, placeholder = "Search…" }: {
+  placeholder?: string;
   search: string;
   onSearch: (value: string) => void;
   from?: string;
@@ -15,15 +16,15 @@ export default function ListFilters({ search, onSearch, from, to, onFrom, onTo }
         <Search />
         <input
           type="search"
-          aria-label="Search this list"
-          placeholder="Search this list…"
+          aria-label={placeholder.replace("…", "")}
+          placeholder={placeholder}
           value={search}
           onChange={event => onSearch(event.target.value)}
         />
       </label>
       {onFrom && onTo && (
         <>
-          <label>
+          <label className="inline-field">
             From
             <input
               type="date"
@@ -32,7 +33,7 @@ export default function ListFilters({ search, onSearch, from, to, onFrom, onTo }
               onChange={event => onFrom(event.target.value)}
             />
           </label>
-          <label>
+          <label className="inline-field">
             To
             <input type="date" value={to || ""} min={from || undefined} onChange={event => onTo(event.target.value)} />
           </label>
@@ -48,7 +49,7 @@ export default function ListFilters({ search, onSearch, from, to, onFrom, onTo }
             onTo?.("");
           }}
         >
-          Clear filters
+          Clear
         </button>
       )}
     </div>

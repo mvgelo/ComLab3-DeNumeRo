@@ -68,8 +68,8 @@ export default function SchoolChoices() {
         description="Manage strands and the sections offered for each grade. Removing a choice keeps existing records intact."
       />
       {error && <p role="alert" className="form-error">{error}</p>}
-      <section className="data-panel panel-form">
-        <form className="session-form" onSubmit={add}>
+      <section className="data-panel">
+        <form className="session-form inline-form" onSubmit={add}>
           <div><h2>Add a dropdown choice</h2></div>
           <label>
             Choice type
@@ -101,7 +101,7 @@ export default function SchoolChoices() {
       <section className="data-panel">
         <div className="management-toolbar">
           <h2>{kind === "section" ? `${grade} sections` : "Strands"}</h2>
-          <ListFilters search={search} onSearch={setSearch} />
+          <ListFilters placeholder="Search choices…" search={search} onSearch={setSearch} />
         </div>
         <ResponsiveTable
           label="School choices"

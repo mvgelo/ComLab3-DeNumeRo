@@ -73,7 +73,7 @@ export default function TimingList() {
     <section className="data-panel">
       <div className="management-toolbar">
         <h2>Recorded transaction times</h2>
-        <ListFilters search={search} onSearch={setSearch} from={from} to={to} onFrom={setFrom} onTo={setTo} />
+        <ListFilters placeholder="Search times…" search={search} onSearch={setSearch} from={from} to={to} onFrom={setFrom} onTo={setTo} />
       </div>
       <div className="subject-tabs">
         {["attendance", "borrowing", "return"].map(item => (

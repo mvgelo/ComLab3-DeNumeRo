@@ -9,9 +9,9 @@ const roles = [
   {
     title: "Administrator",
     description: "Manage attendance, inventory and laboratory records.",
-    action: "Enter admin console",
-    access: "Account required",
-    href: "/login",
+    action: "Sign in as administrator",
+    access: "Password · PIN · QR",
+    href: "/login?as=admin",
     icon: ShieldCheck,
   },
   {
@@ -25,9 +25,9 @@ const roles = [
   {
     title: "Teacher",
     description: "Manage your classes, check attendance and request teaching assignments.",
-    action: "Continue as teacher",
-    access: "Account required",
-    href: "/login",
+    action: "Sign in as teacher",
+    access: "Password · QR",
+    href: "/login?as=teacher",
     icon: GraduationCap,
   },
 ];

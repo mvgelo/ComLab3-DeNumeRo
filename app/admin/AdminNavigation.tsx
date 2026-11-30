@@ -2,15 +2,17 @@
 import BrandMarks from "@/app/components/BrandMarks";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
   BookOpen,
   Boxes,
   CalendarCheck,
   ClipboardCheck,
   Gauge,
+  Inbox,
   KeyRound,
   Laptop,
+  ListChecks,
   LogOut,
   Menu,
   X,
@@ -20,6 +22,12 @@ import {
   Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+
+const SIDE_KEY = "dinumero-sidebar-width";
+const SIDE_MIN = 200;
+const SIDE_MAX = 420;
+const SIDE_DEFAULT = 248;
+const clampWidth = (value: number) => Math.min(SIDE_MAX, Math.max(SIDE_MIN, Math.round(value)));
 
 type Item = { label: string; href: string; active: boolean; Icon: typeof Gauge };
 const initials = (name: string) =>
@@ -32,6 +40,64 @@ export default function AdminNavigation({ role, name }: { role: "Admin" | "Teach
   const view = query.get("view") || "attendance";
   const [menuOpen, setMenuOpen] = useState(false);
   const navigation = useRef<HTMLElement>(null);
+  const aside = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState(SIDE_DEFAULT);
+
+  // The sidebar width lives in a CSS variable on the shell so the page grid follows it.
+  const applyWidth = useCallback((value: number, save = false) => {
+    const next = clampWidth(value);
+    aside.current?.closest<HTMLElement>(".admin-shell")?.style.setProperty("--side-w", next + "px");
+    setWidth(next);
+    if (!save) return;
+    try {
+      window.localStorage.setItem(SIDE_KEY, String(next));
+    } catch {
+      /* Private browsing: the width simply is not remembered. */
+    }
+  }, []);
+  useEffect(() => {
+    let saved = 0;
+    try {
+      saved = Number(window.localStorage.getItem(SIDE_KEY));
+    } catch {
+      /* Storage unavailable. */
+    }
+    if (!saved) return;
+    const timer = window.setTimeout(() => applyWidth(saved), 0);
+    return () => window.clearTimeout(timer);
+  }, [applyWidth]);
+
+  function startResize(event: PointerEvent<HTMLDivElement>) {
+    const element = aside.current;
+    const shell = element?.closest<HTMLElement>(".admin-shell");
+    if (!element || !shell) return;
+    event.preventDefault();
+    const left = element.getBoundingClientRect().left;
+    let latest = width;
+    shell.dataset.resizing = "true";
+    const move = (moved: globalThis.PointerEvent) => {
+      latest = clampWidth(moved.clientX - left);
+      applyWidth(latest);
+    };
+    const stop = () => {
+      delete shell.dataset.resizing;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      applyWidth(latest, true);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+  }
+  function resizeWithKeys(event: KeyboardEvent<HTMLDivElement>) {
+    const step = event.shiftKey ? 48 : 16;
+    if (event.key === "ArrowLeft") applyWidth(width - step, true);
+    else if (event.key === "ArrowRight") applyWidth(width + step, true);
+    else if (event.key === "Home") applyWidth(SIDE_DEFAULT, true);
+    else return;
+    event.preventDefault();
+  }
   useEffect(() => {
     navigation.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
   }, [pathname, view]);
@@ -52,7 +118,7 @@ export default function AdminNavigation({ role, name }: { role: "Admin" | "Teach
           label: "Teacher requests",
           href: "/admin/teacher-requests",
           active: at("/admin/teacher-requests"),
-          Icon: ClipboardCheck,
+          Icon: Inbox,
         },
       ],
     },
@@ -92,7 +158,7 @@ export default function AdminNavigation({ role, name }: { role: "Admin" | "Teach
                 label: "School choices",
                 href: "/admin/school-choices",
                 active: at("/admin/school-choices"),
-                Icon: BookOpen,
+                Icon: ListChecks,
               },
               { label: "Official subjects", href: "/admin/subjects", active: at("/admin/subjects"), Icon: BookOpen },
               {
@@ -117,6 +183,7 @@ export default function AdminNavigation({ role, name }: { role: "Admin" | "Teach
 
   return (
     <aside
+      ref={aside}
       className="admin-side"
       data-menu-open={menuOpen}
       onKeyDown={event => {
@@ -149,7 +216,7 @@ export default function AdminNavigation({ role, name }: { role: "Admin" | "Teach
                 onClick={() => setMenuOpen(false)}
               >
                 <Icon aria-hidden="true" />
-                {label}
+                <span>{label}</span>
               </Link>
             ))}
           </div>
@@ -163,10 +230,24 @@ export default function AdminNavigation({ role, name }: { role: "Admin" | "Teach
           onClick={() => setMenuOpen(false)}
         >
           <span className="admin-avatar" aria-hidden="true">{initials(name)}</span>
-          <span><b>{name}</b><small>My account</small></span>
+          <span><b title={name}>{name}</b><small>My account</small></span>
         </Link>
         <button className="admin-logout" onClick={logout} aria-label="Sign out" title="Sign out"><LogOut /></button>
       </div>
+      <div
+        className="admin-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize sidebar"
+        aria-valuemin={SIDE_MIN}
+        aria-valuemax={SIDE_MAX}
+        aria-valuenow={width}
+        tabIndex={0}
+        onPointerDown={startResize}
+        onKeyDown={resizeWithKeys}
+        onDoubleClick={() => applyWidth(SIDE_DEFAULT, true)}
+        title="Drag to resize. Double-click to reset."
+      />
     </aside>
   );
 }

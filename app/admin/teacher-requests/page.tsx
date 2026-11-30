@@ -203,7 +203,7 @@ export default function TeacherRequests() {
         <section className="data-panel">
           <div className="management-toolbar">
             <h2>{role === "Teacher" ? "My requests" : "All requests"}</h2>
-            <ListFilters search={search} onSearch={setSearch} />
+            <ListFilters placeholder="Search requests…" search={search} onSearch={setSearch} />
             <label className="filter-select">
               Status
               <select value={filter} onChange={event => setFilter(event.target.value)}>

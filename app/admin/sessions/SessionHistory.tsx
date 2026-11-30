@@ -72,7 +72,7 @@ export default function SessionHistory({ refresh, onEdit, onChange }: {
     <section className="data-panel">
       <div className="management-toolbar">
         <h2>Class schedule and history</h2>
-        <ListFilters search={search} onSearch={setSearch} from={from} to={to} onFrom={setFrom} onTo={setTo} />
+        <ListFilters placeholder="Search classes…" search={search} onSearch={setSearch} from={from} to={to} onFrom={setFrom} onTo={setTo} />
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <ResponsiveTable

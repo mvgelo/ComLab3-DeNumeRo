@@ -93,7 +93,7 @@ export default function WelcomePage() {
       </header>
       <section className="kiosk-hero carousel-copy" key={active}>
         <p className="hero-eyebrow">{slide.kicker}</p>
-        <h1>{slide.title}<br /><em>{slide.accent}</em></h1>
+        <h1>{slide.title}<br />{slide.accent}</h1>
         <p>{slide.description}</p>
       </section>
       <div className="carousel-controls" onClick={event => event.stopPropagation()}>
@@ -117,8 +117,7 @@ export default function WelcomePage() {
         <button onClick={() => move(1)} aria-label="Next slide"><ArrowRight /></button>
       </div>
       <button type="button" className="tap-prompt" onClick={() => setAwake(true)} aria-haspopup="dialog">
-        <span>Choose your role to continue</span>
-        <i aria-hidden="true" />
+        Choose your role to continue
       </button>
       {awake && <RolePortal onClose={() => setAwake(false)} />}
     </main>

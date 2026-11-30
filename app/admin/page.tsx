@@ -231,6 +231,7 @@ export default function AdminPage() {
           </div>
           <div className="data-actions">
             <ListFilters
+              placeholder={view === "attendance" ? "Search attendance…" : view === "active" ? "Search borrowings…" : "Search devices…"}
               search={search}
               onSearch={setSearch}
               {...(view === "attendance" || view === "active" ? { from, to, onFrom: setFrom, onTo: setTo } : {})}
@@ -246,7 +247,9 @@ export default function AdminPage() {
                 </select>
               </label>
             )}
+            <span className="toolbar-filters" />
             <button onClick={() => void refreshAll()}><RefreshCw />Refresh</button>
+            <span className="toolbar-end" />
           </div>
         </div>
         {view === "attendance" && (
@@ -266,6 +269,7 @@ export default function AdminPage() {
         {view === "active" && (
           <div className="panel-split">
             <section>
+              <div className="records-subheading"><h3>Outstanding borrowings</h3><span className="toolbar-end" /></div>
               <ResponsiveTable
                 label="Outstanding loans"
                 bulk={isAdmin
@@ -321,7 +325,7 @@ export default function AdminPage() {
               )}
             </section>
             <section>
-              <h3 className="records-subheading">Recently approved returns</h3>
+              <div className="records-subheading"><h3>Recently approved returns</h3><span className="toolbar-end" /></div>
               <ResponsiveTable
                 label="Approved returns"
                 bulk={isAdmin ? { kind: "returns", onDone: loadRecords } : undefined}

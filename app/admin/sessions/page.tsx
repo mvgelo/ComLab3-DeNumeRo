@@ -349,7 +349,7 @@ export default function SessionsPage() {
           className="data-panel"
           role="status"
           aria-label="Loading class"
-          style={{ padding: 24, display: "grid", gap: 14 }}
+          style={{ padding: 12, display: "grid", gap: 8 }}
         >
           <Skeleton width="45%" height={22} />
           <Skeleton width="70%" />

@@ -158,7 +158,7 @@ export default function RegisteredStudentsPage() {
       />
       <section className="data-panel management-panel">
         <div className="management-toolbar">
-          <ListFilters search={search} onSearch={setSearch} />
+          <ListFilters placeholder="Search students…" search={search} onSearch={setSearch} />
           <div className="directory-filters">
             <label>
               Grade level
@@ -204,7 +204,7 @@ export default function RegisteredStudentsPage() {
                 <>
                   <button disabled={saving || !dirty.length} onClick={() => void save()}>
                     <Save />
-                    {saving ? "Saving..." : `Save all changes (${dirty.length})`}
+                    {saving ? "Saving..." : `Save changes (${dirty.length})`}
                   </button>
                   <button
                     disabled={saving}

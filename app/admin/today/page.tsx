@@ -134,7 +134,7 @@ export default function TodayPage() {
               <Link className="today-link" href="/admin/sessions">Manage</Link>
             </div>
             {sessions === null ? (
-              <div style={{ padding: "0 20px 20px", display: "grid", gap: 12 }}>
+              <div style={{ padding: "0 14px 12px", display: "grid", gap: 8 }}>
                 <Skeleton height={38} />
                 <Skeleton height={38} />
               </div>

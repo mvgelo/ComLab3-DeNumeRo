@@ -28,8 +28,8 @@ test('CSV import keeps quoted commas together and ignores the Excel byte-order m
 
 test('only the kiosk pages and read-only lookups are public', () => {
   const { isPublicPath, isRateLimitedPublicRequest } = load('lib/routes.ts');
-  for (const open of ['/', '/user', '/user/', '/api/kiosk/attendance', '/api/equipment', '/api/subjects']) assert.equal(isPublicPath(open), true, open);
-  for (const closed of ['/username', '/users', '/admin', '/api/admin/records', '/api/auth/staff-qr', '/login']) assert.equal(isPublicPath(closed), false, closed);
+  for (const open of ['/', '/user', '/user/', '/api/kiosk/attendance', '/api/equipment', '/api/subjects', '/api/auth/staff-qr', '/api/auth/staff-pin']) assert.equal(isPublicPath(open), true, open);
+  for (const closed of ['/username', '/users', '/admin', '/api/admin/records', '/api/admin/staff-sign-in', '/login']) assert.equal(isPublicPath(closed), false, closed);
   assert.equal(isRateLimitedPublicRequest('/api/kiosk/return', 'POST'), true);
   assert.equal(isRateLimitedPublicRequest('/api/subjects', 'DELETE'), false);
 });

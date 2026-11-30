@@ -5,6 +5,7 @@ import SecretInput from "@/app/components/SecretInput";
 import { useToast } from "@/app/components/ui/Toast";
 import { createClient } from "@/lib/supabase/client";
 import ManagementHeader from "../ManagementHeader";
+import QuickSignIn from "./QuickSignIn";
 
 // Every staff member can replace the temporary password an administrator gave them.
 export default function AccountPage() {
@@ -100,6 +101,7 @@ export default function AccountPage() {
           </button>
         </form>
       </section>
+      <QuickSignIn />
     </>
   );
 }

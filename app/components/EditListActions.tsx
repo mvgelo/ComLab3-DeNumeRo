@@ -18,7 +18,7 @@ export default function EditListActions({ editing, busy, count, onEdit, onSave, 
           </button>
           <button disabled={busy} onClick={onCancel}>Cancel</button>
         </>
-      ) : <button onClick={onEdit}>Edit {label}</button>}
+      ) : <button onClick={onEdit} aria-label={`Edit ${label}`}>Edit list</button>}
     </div>
   );
 }

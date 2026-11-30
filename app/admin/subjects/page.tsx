@@ -99,6 +99,7 @@ export default function SubjectsPage() {
         <section className="data-panel management-panel">
           <div className="management-toolbar">
             <h2>Registered subjects</h2>
+            <ListFilters placeholder="Search subjects…" search={search} onSearch={setSearch} />
             <EditListActions
               editing={editor.editing}
               busy={editor.busy}
@@ -108,7 +109,6 @@ export default function SubjectsPage() {
               onCancel={editor.cancel}
               label="subjects"
             />
-            <ListFilters search={search} onSearch={setSearch} />
           </div>
           {editor.error && <p className="form-error" role="alert">{editor.error}</p>}
           <ResponsiveTable

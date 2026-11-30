@@ -84,9 +84,9 @@ export default function StaffDirectory({ refresh, subjects }: { refresh: number;
 
   return (
     <section className="staff-directory">
-      <h2>Registered staff</h2>
       <div className="management-toolbar">
-        <ListFilters search={search} onSearch={setSearch} />
+        <h2>Registered staff</h2>
+        <ListFilters placeholder="Search staff…" search={search} onSearch={setSearch} />
         <EditListActions
           editing={editor.editing}
           busy={editor.busy}

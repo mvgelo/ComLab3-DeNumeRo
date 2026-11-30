@@ -9,6 +9,7 @@ import { useToast } from "@/app/components/ui/Toast";
 import TextInput from "@/app/components/TextInput";
 import useBulkEdit from "@/app/components/useBulkEdit";
 import EditListActions from "@/app/components/EditListActions";
+import ToolbarPortal from "@/app/components/ToolbarPortal";
 import { EQUIPMENT_TYPES, equipmentAsset } from "@/lib/equipment-validation";
 import { matchesSearch } from "@/lib/search";
 import type { Equipment } from "./types";
@@ -60,15 +61,17 @@ export default function EquipmentDirectory({ rows, search, canEdit, onSaved }: {
 
   return (
     <>
-      <div className="management-toolbar">
+      <ToolbarPortal slot="filters">
         <label className="filter-select">
-          Equipment type
+          Type
           <select value={filter} onChange={event => setFilter(event.target.value)}>
             <option value="">All types</option>
             {EQUIPMENT_TYPES.map(type => <option key={type} value={type.toUpperCase()}>{type}</option>)}
           </select>
         </label>
-        {canEdit && (
+      </ToolbarPortal>
+      {canEdit && (
+        <ToolbarPortal>
           <EditListActions
             editing={editor.editing}
             busy={editor.busy}
@@ -78,8 +81,8 @@ export default function EquipmentDirectory({ rows, search, canEdit, onSaved }: {
             onCancel={editor.cancel}
             label="inventory"
           />
-        )}
-      </div>
+        </ToolbarPortal>
+      )}
       {editor.editing && (
         <p className="panel-note">
           Edit any rows, then save the whole list. Changing a batch or device number updates its asset code; print a new QR afterward.

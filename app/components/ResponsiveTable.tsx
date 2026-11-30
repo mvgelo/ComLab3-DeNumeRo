@@ -1,6 +1,8 @@
 "use client";
 
-import { Children, cloneElement, isValidElement, useId, useState, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useCallback, useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { findToolbarHost } from "./ToolbarPortal";
 import { sendJson } from "@/lib/http";
 import ConfirmDialog from "./ui/ConfirmDialog";
 
@@ -21,13 +23,15 @@ export default function ResponsiveTable(props: Props) {
 
 function RecordTable({ headers, children, className = "admin-table", label = "Records", bulk, pagination }: Props) {
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(10);
   const [editingRows, setEditingRows] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const tableId = useId();
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const region = useCallback((node: HTMLDivElement | null) => { setHost(node ? findToolbarHost(node) : null); }, []);
   const nodes = Children.toArray(children);
   const rows = nodes.filter(node => isValidElement<RowProps>(node) && node.type === "tr");
   const aux = nodes.filter(node => !(isValidElement<RowProps>(node) && node.type === "tr"));
@@ -74,12 +78,13 @@ function RecordTable({ headers, children, className = "admin-table", label = "Re
     } finally { setBusy(false); }
   }
 
-  return <div className="table-region">
-    {bulk && bulk.editing === undefined && (total > 0 || editingRows) && <div className="table-edit-control">
-      <button type="button" className="table-action" aria-expanded={editingRows} aria-controls={tableId} disabled={locked} onClick={() => {
-        setEditingRows(value => !value); setChecked([]); setError("");
-      }}>{editingRows ? "Done editing" : "Edit list"}</button>
-    </div>}
+  const editButton = bulk && bulk.editing === undefined && (total > 0 || editingRows) && (
+    <button type="button" className="table-action" aria-expanded={editingRows} aria-controls={tableId} disabled={locked} onClick={() => {
+      setEditingRows(value => !value); setChecked([]); setError("");
+    }}>{editingRows ? "Done editing" : "Edit list"}</button>
+  );
+  return <div className="table-region" ref={region}>
+    {editButton && (host ? createPortal(editButton, host) : <div className="table-edit-control">{editButton}</div>)}
     {selectable && rows.length > 0 && <div className="table-selection">
       {bulk?.editing && bulk.disabled && <span role="status">Save or cancel your changes before selecting rows to delete.</span>}
       <label><input type="checkbox" checked={allVisible} disabled={!visibleIds.length || locked} onChange={event => choose(visibleIds,event.target.checked)} />Select this page</label>
