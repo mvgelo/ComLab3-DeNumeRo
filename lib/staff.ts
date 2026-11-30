@@ -2,22 +2,27 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 
-export async function requireAdmin() {
+// The signed-in user and their profile role, read with the caller's own session.
+async function currentUser() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: NextResponse.json({ error: "Sign in first." }, { status: 401 }) };
+  if (!user) return { supabase, user: null, role: undefined };
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role !== "Admin") return { error: NextResponse.json({ error: "Administrator access required." }, { status: 403 }) };
+  return { supabase, user, role: profile?.role as string | undefined };
+}
+
+export async function requireAdmin() {
+  const { supabase, user, role } = await currentUser();
+  if (!user) return { error: NextResponse.json({ error: "Sign in first." }, { status: 401 }) };
+  if (role !== "Admin") return { error: NextResponse.json({ error: "Administrator access required." }, { status: 403 }) };
   return { supabase, user };
 }
 
 export async function requireStaff() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user, role } = await currentUser();
   if (!user) return { error: NextResponse.json({ error: "You must be signed in." }, { status: 401 }) };
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role !== "Admin" && profile?.role !== "Teacher") return { error: NextResponse.json({ error: "Staff access required." }, { status: 403 }) };
-  return { supabase, user, role: profile.role as "Admin" | "Teacher" };
+  if (role !== "Admin" && role !== "Teacher") return { error: NextResponse.json({ error: "Staff access required." }, { status: 403 }) };
+  return { supabase, user, role: role as "Admin" | "Teacher" };
 }
 
 export function serviceClient() {

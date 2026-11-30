@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { NO_STORE } from "@/lib/api";
 import { resolveKioskStudent } from "@/lib/kiosk-student";
 import { serviceClient } from "@/lib/staff";
 
@@ -15,5 +16,5 @@ export async function POST(request: Request) {
     .select("due_at,equipment(asset_code,device_type,name)")
     .eq("student_id", student.id).is("returned_at", null).order("due_at");
   if (error) return NextResponse.json({ error: "Unable to load pending loans. Try again." }, { status: 503 });
-  return NextResponse.json({ loans: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ loans: data ?? [] }, { headers: NO_STORE });
 }

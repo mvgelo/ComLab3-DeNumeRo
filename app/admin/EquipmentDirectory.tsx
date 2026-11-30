@@ -1,18 +1,227 @@
 "use client";
 import { useState } from "react";
 import DeviceQrCard from "@/app/components/DeviceQrCard";
+import EmptyState from "@/app/components/ui/EmptyState";
 import ResponsiveTable from "@/app/components/ResponsiveTable";
 import ConfirmDialog from "@/app/components/ui/ConfirmDialog";
+import Modal from "@/app/components/ui/Modal";
+import { useToast } from "@/app/components/ui/Toast";
 import TextInput from "@/app/components/TextInput";
 import useBulkEdit from "@/app/components/useBulkEdit";
 import EditListActions from "@/app/components/EditListActions";
 import { EQUIPMENT_TYPES, equipmentAsset } from "@/lib/equipment-validation";
 import { matchesSearch } from "@/lib/search";
 import type { Equipment } from "./types";
-export default function EquipmentDirectory({rows,search,canEdit,onSaved}:{rows:Equipment[];search:string;canEdit:boolean;onSaved:()=>void}) {
-  const [filter,setFilter]=useState(""),[qr,setQr]=useState<Equipment|null>(null),[deleting,setDeleting]=useState<Equipment|null>(null),[deletingBusy,setDeletingBusy]=useState(false);
-  const editor=useBulkEdit(rows,"/api/admin/equipment",onSaved,row=>({id:row.id,type:row.device_type,model:row.model,serial:row.manufacturer_serial,laboratory:row.laboratory,condition:row.condition,status:row.status}));
-  const filtered=editor.rows.filter(row=>(!filter||row.device_type?.toUpperCase()===filter)&&matchesSearch([row.asset_code,row.device_type,row.model,row.manufacturer_serial,row.laboratory,row.condition,row.status],search));
-  async function remove(){if(!deleting)return;setDeletingBusy(true);try{const response=await fetch("/api/admin/equipment",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:deleting.id})});const data=await response.json();if(!response.ok)throw new Error(data.error);setDeleting(null);onSaved();}catch(error){editor.setError(error instanceof Error?error.message:"Unable to delete device.");}finally{setDeletingBusy(false);}}
-  return <><div className="management-toolbar"><label className="filter-select">Equipment type<select value={filter} onChange={event=>setFilter(event.target.value)}><option value="">All types</option>{EQUIPMENT_TYPES.map(type=><option key={type} value={type.toUpperCase()}>{type}</option>)}</select></label>{canEdit&&<EditListActions editing={editor.editing} busy={editor.busy} count={editor.dirty.length} onEdit={editor.begin} onSave={()=>void editor.save()} onCancel={editor.cancel} label="inventory"/>}</div>{editor.editing&&<p className="panel-note">Edit any rows, then save the whole list. Changing a batch or device number updates its asset code; print a new QR afterward.</p>}{editor.error&&<p className="form-error" role="alert">{editor.error}</p>}<ResponsiveTable label="Equipment" selectionKey={search+filter} bulk={canEdit ? {kind:"equipment",onDone:async () => { editor.cancel(); await onSaved(); },editing:editor.editing,disabled:editor.busy || editor.dirty.length > 0,omit:rows.filter(row => row.status === "Borrowed").map(row => row.id)} : undefined} headers={["Asset code","Type","Batch","Device number","Laboratory","Condition","Status","Actions"]}>{filtered.map(row=><tr key={row.id}><td><code>{editor.editing?equipmentAsset(row.model,row.manufacturer_serial)||"BATCH-01":row.asset_code}</code></td><td>{editor.editing?<select aria-label={`Type for ${row.asset_code}`} value={row.device_type} disabled={editor.busy} onChange={event=>editor.change(row.id,{device_type:event.target.value})}>{EQUIPMENT_TYPES.map(type=><option key={type} value={type.toUpperCase()}>{type}</option>)}</select>:row.device_type}</td><td>{editor.editing?<TextInput aria-label={`Batch for ${row.asset_code}`} value={row.model||""} disabled={editor.busy} onChange={event=>editor.change(row.id,{model:event.target.value})}/>:row.model}</td><td>{editor.editing?<TextInput aria-label={`Device number for ${row.asset_code}`} inputMode="numeric" maxLength={2} value={row.manufacturer_serial||""} disabled={editor.busy} onChange={event=>editor.change(row.id,{manufacturer_serial:event.target.value.replace(/\D/g,"")})}/>:row.manufacturer_serial}</td><td>{editor.editing?<TextInput aria-label={`Laboratory for ${row.asset_code}`} value={row.laboratory} disabled={editor.busy} onChange={event=>editor.change(row.id,{laboratory:event.target.value})}/>:row.laboratory}</td><td>{editor.editing?<select aria-label={`Condition for ${row.asset_code}`} value={row.condition} disabled={editor.busy} onChange={event=>editor.change(row.id,{condition:event.target.value})}>{["Good","Fair","Needs repair"].map(item=><option key={item}>{item}</option>)}</select>:row.condition}</td><td>{editor.editing?<select aria-label={`Status for ${row.asset_code}`} value={row.status} disabled={editor.busy||row.status==="Borrowed"} onChange={event=>editor.change(row.id,{status:event.target.value})}><option>Available</option><option>Maintenance</option>{row.status==="Borrowed"&&<option>Borrowed</option>}</select>:<span className={`chip ${row.status==="Available"?"ok":row.status==="Borrowed"?"warn":"mute"}`}>{row.status}</span>}</td><td><div className="row-actions"><button disabled={editor.editing} onClick={()=>setQr(row)}>QR</button>{canEdit&&<button className="danger" disabled={editor.editing||deletingBusy||row.status==="Borrowed"} onClick={()=>setDeleting(row)}>Delete</button>}</div></td></tr>)}</ResponsiveTable>{!filtered.length&&<p className="no-records">No devices match these filters.</p>}{qr&&<div className="modal-backdrop"><section className="student-qr-modal" role="dialog" aria-modal="true" aria-label="Device QR"><h2>{qr.asset_code}</h2><p>{qr.device_type} · {qr.model}</p><DeviceQrCard code={qr.asset_code} type={qr.device_type || ""} /><div className="row-actions"><button onClick={()=>setQr(null)}>Close</button></div></section></div>}<ConfirmDialog open={Boolean(deleting)} title="Delete device?" message={`Permanently delete ${deleting?.asset_code||"this device"} and its borrowing records? This cannot be undone.`} confirmLabel={deletingBusy?"Deleting…":"Delete device"} onCancel={()=>{if(!deletingBusy)setDeleting(null);}} onConfirm={()=>{if(!deletingBusy)void remove();}}/></>;
+import { sendJson } from "@/lib/http";
+
+export default function EquipmentDirectory({ rows, search, canEdit, onSaved }: {
+  rows: Equipment[];
+  search: string;
+  canEdit: boolean;
+  onSaved: () => void;
+}) {
+  const toast = useToast();
+  const [filter, setFilter] = useState("");
+  const [qr, setQr] = useState<Equipment | null>(null);
+  const [deleting, setDeleting] = useState<Equipment | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
+  const editor = useBulkEdit(rows, "/api/admin/equipment", onSaved, row => ({
+    id: row.id,
+    type: row.device_type,
+    model: row.model,
+    serial: row.manufacturer_serial,
+    laboratory: row.laboratory,
+    condition: row.condition,
+    status: row.status,
+  }));
+  const filtered = editor.rows.filter(row =>
+    (!filter || row.device_type?.toUpperCase() === filter) &&
+    matchesSearch(
+      [row.asset_code, row.device_type, row.model, row.manufacturer_serial, row.laboratory, row.condition, row.status],
+      search,
+    ));
+
+  async function remove() {
+    if (!deleting) return;
+    setDeletingBusy(true);
+    try {
+      const response = await sendJson("/api/admin/equipment", "DELETE", { id: deleting.id });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setDeleting(null);
+      toast("Device deleted.");
+      onSaved();
+    } catch (error) {
+      editor.setError(error instanceof Error ? error.message : "Unable to delete device.");
+    } finally {
+      setDeletingBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="management-toolbar">
+        <label className="filter-select">
+          Equipment type
+          <select value={filter} onChange={event => setFilter(event.target.value)}>
+            <option value="">All types</option>
+            {EQUIPMENT_TYPES.map(type => <option key={type} value={type.toUpperCase()}>{type}</option>)}
+          </select>
+        </label>
+        {canEdit && (
+          <EditListActions
+            editing={editor.editing}
+            busy={editor.busy}
+            count={editor.dirty.length}
+            onEdit={editor.begin}
+            onSave={() => void editor.save()}
+            onCancel={editor.cancel}
+            label="inventory"
+          />
+        )}
+      </div>
+      {editor.editing && (
+        <p className="panel-note">
+          Edit any rows, then save the whole list. Changing a batch or device number updates its asset code; print a new QR afterward.
+        </p>
+      )}
+      {editor.error && <p className="form-error" role="alert">{editor.error}</p>}
+      <ResponsiveTable
+        label="Equipment"
+        selectionKey={search + filter}
+        bulk={canEdit
+          ? {
+            kind: "equipment",
+            onDone: async () => {
+              editor.cancel();
+              await onSaved();
+            },
+            editing: editor.editing,
+            disabled: editor.busy || editor.dirty.length > 0,
+            omit: rows.filter(row => row.status === "Borrowed").map(row => row.id),
+          }
+          : undefined}
+        headers={["Asset code", "Type", "Batch", "Device number", "Laboratory", "Condition", "Status", "Actions"]}
+      >
+        {filtered.map(row => (
+          <tr key={row.id}>
+            <td>
+              <code>
+                {editor.editing ? equipmentAsset(row.model, row.manufacturer_serial) || "BATCH-01" : row.asset_code}
+              </code>
+            </td>
+            <td>
+              {editor.editing ? (
+                <select
+                  aria-label={`Type for ${row.asset_code}`}
+                  value={row.device_type}
+                  disabled={editor.busy}
+                  onChange={event => editor.change(row.id, { device_type: event.target.value })}
+                >
+                  {EQUIPMENT_TYPES.map(type => <option key={type} value={type.toUpperCase()}>{type}</option>)}
+                </select>
+              ) : row.device_type}
+            </td>
+            <td>
+              {editor.editing ? (
+                <TextInput
+                  aria-label={`Batch for ${row.asset_code}`}
+                  value={row.model || ""}
+                  disabled={editor.busy}
+                  onChange={event => editor.change(row.id, { model: event.target.value })}
+                />
+              ) : row.model}
+            </td>
+            <td>
+              {editor.editing ? (
+                <TextInput
+                  aria-label={`Device number for ${row.asset_code}`}
+                  inputMode="numeric"
+                  maxLength={2}
+                  value={row.manufacturer_serial || ""}
+                  disabled={editor.busy}
+                  onChange={event => editor.change(row.id, {
+                    manufacturer_serial: event.target.value.replace(/\D/g, ""),
+                  })}
+                />
+              ) : row.manufacturer_serial}
+            </td>
+            <td>
+              {editor.editing ? (
+                <TextInput
+                  aria-label={`Laboratory for ${row.asset_code}`}
+                  value={row.laboratory}
+                  disabled={editor.busy}
+                  onChange={event => editor.change(row.id, { laboratory: event.target.value })}
+                />
+              ) : row.laboratory}
+            </td>
+            <td>
+              {editor.editing ? (
+                <select
+                  aria-label={`Condition for ${row.asset_code}`}
+                  value={row.condition}
+                  disabled={editor.busy}
+                  onChange={event => editor.change(row.id, { condition: event.target.value })}
+                >
+                  {["Good", "Fair", "Needs repair"].map(item => <option key={item}>{item}</option>)}
+                </select>
+              ) : row.condition}
+            </td>
+            <td>
+              {editor.editing ? (
+                <select
+                  aria-label={`Status for ${row.asset_code}`}
+                  value={row.status}
+                  disabled={editor.busy || row.status === "Borrowed"}
+                  onChange={event => editor.change(row.id, { status: event.target.value })}
+                >
+                  <option>Available</option>
+                  <option>Maintenance</option>
+                  {row.status === "Borrowed" && <option>Borrowed</option>}
+                </select>
+              ) : (
+                <span className={`chip ${row.status==="Available"?"ok":row.status==="Borrowed"?"warn":"mute"}`}>
+                  {row.status}
+                </span>
+              )}
+            </td>
+            <td>
+              <div className="row-actions">
+                <button disabled={editor.editing} onClick={() => setQr(row)}>QR</button>
+                {canEdit && (
+                  <button
+                    className="danger"
+                    disabled={editor.editing || deletingBusy || row.status === "Borrowed"}
+                    onClick={() => setDeleting(row)}
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
+            </td>
+          </tr>
+        ))}
+      </ResponsiveTable>
+      {!filtered.length && <EmptyState title="No devices match" hint="Change the type filter or the search." />}
+      {qr && (
+        <Modal title={qr.asset_code} onClose={() => setQr(null)}>
+          <p>{qr.device_type} · {qr.model}</p>
+          <DeviceQrCard code={qr.asset_code} type={qr.device_type || ""} />
+        </Modal>
+      )}
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title="Delete device?"
+        message={`Permanently delete ${deleting?.asset_code||"this device"} and its borrowing records? This cannot be undone.`}
+        confirmLabel={deletingBusy ? "Deleting…" : "Delete device"}
+        onCancel={() => {
+          if (!deletingBusy) setDeleting(null);
+        }}
+        onConfirm={() => {
+          if (!deletingBusy) void remove();
+        }}
+      />
+    </>
+  );
 }

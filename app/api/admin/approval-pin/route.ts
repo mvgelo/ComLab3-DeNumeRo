@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { NO_STORE } from "@/lib/api";
 import { hashPin, isValidPin, pinInUse } from "@/lib/approval-pin";
 import { requireAdmin, serviceClient } from "@/lib/staff";
 
@@ -6,7 +7,7 @@ export async function GET() {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
   const { data } = await auth.supabase.from("profiles").select("approval_pin_hash").eq("id", auth.user.id).maybeSingle();
-  return NextResponse.json({ hasPin: Boolean(data?.approval_pin_hash) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ hasPin: Boolean(data?.approval_pin_hash) }, { headers: NO_STORE });
 }
 
 export async function POST(request: Request) {

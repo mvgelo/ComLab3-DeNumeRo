@@ -32,11 +32,8 @@ export async function proxy(request: NextRequest) {
   );
 
   const { data: { user } } = await supabase.auth.getUser();
-  const isLogin = request.nextUrl.pathname === "/login";
-  const isPublic = isPublicPath(path);
-  const isAuthCallback = request.nextUrl.pathname.startsWith("/auth/");
-
-  if (!user && !isLogin && !isAuthCallback && !isPublic) {
+  if (user && path === "/login") return NextResponse.redirect(new URL("/admin/today", request.url));
+  if (!user && path !== "/login" && !isPublicPath(path)) {
     if (path.startsWith("/api/")) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
     return NextResponse.redirect(new URL("/login", request.url));
   }

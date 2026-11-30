@@ -54,7 +54,7 @@ const fs = require('node:fs'), assert = require('node:assert/strict');
   await test('invalid schedule order is rejected by the database', async () => { await assert.rejects(db.query("update class_sessions set scheduled_end_at=started_at where id=$1", [session]), /class_session_time_order/); });
   await test('device returns still work after the workflow migration', async () => {
     await db.exec("insert into equipment(name,asset_code) values ('Laptop','CL3-01');");
-    await db.query("select timed_borrow_device($1,'CL3-01',current_date,'09171234567','juan@example.com',null,1000)", [pupil]);
+    await db.query("select timed_borrow_device($1,'CL3-01',(now() at time zone 'Asia/Manila')::date,'09171234567','juan@example.com',null,1000)", [pupil]);
     const approval = (await db.query("select approval_code from profiles where id=$1", [admin])).rows[0].approval_code;
     await db.query("select timed_return_device('CL3-01',$1,500)", [approval]);
     assert.equal((await db.query("select status from equipment where asset_code='CL3-01'")).rows[0].status, 'Available');

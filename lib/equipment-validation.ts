@@ -1,4 +1,4 @@
-import { normalizeLabel } from "./validation";
+import { normalizeLabel } from "@/lib/validation";
 export const EQUIPMENT_TYPES = ["Laptop", "Tablet", "Calculator", "Other"];
 export const BATCH_EXAMPLES: Record<string, string> = { LAPTOP: "CL1", TABLET: "TAB1", CALCULATOR: "CLC1", OTHER: "DEV1" };
 export function equipmentAsset(batch: string, number: string) {

@@ -1,18 +1,16 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import InactivityGuard from "./components/InactivityGuard";
 
 export const metadata: Metadata = {
-  title: "DiNumeRo",
-  description: "QR code based attendance and electronics borrowing system for DiNumeRo.",
+  title: { default: "DiNumeRo", template: "%s · DiNumeRo" },
+  description: "QR code based attendance and electronics borrowing system for Computer Laboratory 3.",
 };
+export const viewport: Viewport = { themeColor: "#0b3025", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className="h-full antialiased"
-    >
+    <html lang="en">
       <body>{children}<InactivityGuard /></body>
     </html>
   );

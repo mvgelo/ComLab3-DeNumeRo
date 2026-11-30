@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, cloneElement, isValidElement, useId, useState, type ReactNode } from "react";
+import { sendJson } from "@/lib/http";
 import ConfirmDialog from "./ui/ConfirmDialog";
 
 type Props = {
@@ -58,10 +59,7 @@ function RecordTable({ headers, children, className = "admin-table", label = "Re
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(bulk.endpoint || "/api/admin/bulk-delete", {
-        method: "DELETE", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: bulk.kind, ids: picked }),
-      });
+      const response = await sendJson(bulk.endpoint || "/api/admin/bulk-delete", "DELETE", { kind: bulk.kind, ids: picked });
       const result = await response.json();
       if (!response.ok) {
         if (response.status === 409) await bulk.onDone();
@@ -108,7 +106,7 @@ function RecordTable({ headers, children, className = "admin-table", label = "Re
         ] : cells);
       })}</tbody>
     </table></div>
-    {total > 0 && <div className="table-pagination" aria-label={`${label} pagination`}>
+    {total > 5 && <div className="table-pagination" aria-label={`${label} pagination`}>
       <label>Rows per page<select value={size} onChange={event => {
         const value = Number(event.target.value);
         if (pagination) pagination.onPageSize(value);

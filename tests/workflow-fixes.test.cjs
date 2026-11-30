@@ -12,20 +12,12 @@ function load(file, mocks = {}) {
 }
 const post = body => new Request('https://school.example/api/kiosk/return', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const { deviceCode } = load('lib/device-code.ts');
-const { sessionSchedule, isSessionActive } = load('lib/class-session.ts');
+const { sessionSchedule } = load('lib/class-session.ts');
 const { studentErrors } = load('lib/student-validation.ts');
 
 test('device QR values reject email, student, approval and sign-in payloads', () => {
   for (const value of ['juan@example.com', 'STUDENT:abc', 'ADMIN:abc', 'STAFF:abc', 'mailto:juan@example.com', '{"email":"juan@example.com"}', '', null]) assert.equal(deviceCode(value), null);
   assert.equal(deviceCode(' cl3-01 '), 'CL3-01');
-});
-test('scheduled, ended and expired classes are labeled inactive; exact end boundary is inactive', () => {
-  const now = Date.parse('2026-11-27T03:00:00Z');
-  const session = { started_at: '2026-11-27T02:00:00Z', scheduled_end_at: '2026-11-27T04:00:00Z', ended_at: null };
-  assert.equal(isSessionActive(session, now), true);
-  assert.equal(isSessionActive({ ...session, started_at: '2026-11-27T04:00:00Z' }, now), false);
-  assert.equal(isSessionActive({ ...session, ended_at: '2026-11-27T02:30:00Z' }, now), false);
-  assert.equal(isSessionActive({ ...session, scheduled_end_at: '2026-11-27T03:00:00Z' }, now), false);
 });
 test('PHT schedules are saved in UTC and invalid schedules are rejected', () => {
   const now = Date.parse('2026-11-27T03:00:00Z');

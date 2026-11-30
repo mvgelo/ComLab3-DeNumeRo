@@ -90,7 +90,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  });
  await test('authenticated admins can delete borrowing and return timing samples without editing loans',async()=>{
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[admin]);
-  await db.query("select timed_borrow_device($1,'TAB2-02',current_date,'09171234567','juan@example.com',null,1000)",[pupil]);
+  await db.query("select timed_borrow_device($1,'TAB2-02',(now() at time zone 'Asia/Manila')::date,'09171234567','juan@example.com',null,1000)",[pupil]);
   const loan=(await db.query('select id from borrowing_logs')).rows[0].id;
   await db.exec('set role authenticated');
   await db.query("select delete_transaction_time($1,'borrowing')",[loan]);
@@ -127,7 +127,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
   await db.exec("update equipment set status='Available' where asset_code='TAB2-02'");
   const approval=(await db.query('select approval_code from profiles where id=$1',[admin])).rows[0].approval_code;
   const submission='00000000-0000-0000-0000-000000000070';
-  const issue="select borrow_as_guest($1,'ANA L. REYES','EXAMPLE SCHOOL','TAB2-02',current_date,'+639181234567','ana@example.test',null,$2,900)";
+  const issue="select borrow_as_guest($1,'ANA L. REYES','EXAMPLE SCHOOL','TAB2-02',(now() at time zone 'Asia/Manila')::date,'+639181234567','ana@example.test',null,$2,900)";
   await assert.rejects(db.query(issue,[submission,teacher]),/approval/);
   await db.query(issue,[submission,approval]);
   await db.query(issue,[submission,approval]);

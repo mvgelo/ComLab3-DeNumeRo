@@ -3,31 +3,43 @@ import { transactionDuration } from "@/lib/transaction-timing";
 import { NextResponse } from "next/server";
 import { serviceClient } from "@/lib/staff";
 import { cleanText, normalizeLabel, normalizeStudentNumber, isValidName } from "@/lib/validation";
-
 import { resolveKioskStudent } from "@/lib/kiosk-student";
 import { uuidPattern } from "@/lib/pages";
-
+import { GRADE_PATTERN } from "@/lib/school";
+import { fail } from "@/lib/api";
 
 export async function POST(request: Request) {
   const body = await request.json() as Record<string, string>;
   const role = cleanText(body.role);
   const studentNumber = normalizeStudentNumber(body.studentNumber || body.lrn);
   const subjectOnly = body.attendanceMode === "subject" && !body.sessionId && Boolean(body.subjectId);
-  if (!body.fullName?.trim() || !role || !body.submissionKey || (role === "Student" && !body.sessionId && !subjectOnly)) return NextResponse.json({ error: "Complete the required attendance information." }, { status: 400 });
-  if (role === "Student" && !studentNumber && !body.personQr?.trim()) return NextResponse.json({ error: "Scan the student QR code or enter a registered Student ID/LRN." }, { status: 400 });
+  if (!body.fullName?.trim() || !role || !body.submissionKey || (role === "Student" && !body.sessionId && !subjectOnly))
+    return fail("Complete the required attendance information.");
+  if (!["Student", "Teacher", "Parent", "Guest"].includes(role)) return fail("Invalid role.");
+  if (!uuidPattern.test(body.submissionKey) || (body.sessionId && !uuidPattern.test(body.sessionId)))
+    return fail("Invalid submission. Start again.");
+  if (role === "Student" && !studentNumber && !body.personQr?.trim())
+    return fail("Scan the student QR code or enter a registered Student ID/LRN.");
+  if (!isValidName(body.fullName)) return fail("Enter a name using letters, not numbers.");
 
-  if (!isValidName(body.fullName)) return NextResponse.json({ error: "Enter a name using letters, not numbers." }, { status: 400 });
   const supabase = serviceClient();
-  if (!["Student", "Teacher", "Parent", "Guest"].includes(role)) return NextResponse.json({ error: "Invalid role." }, { status: 400 });
   if (role !== "Student") {
-    if (!uuidPattern.test(body.submissionKey) || (body.sessionId && !uuidPattern.test(body.sessionId))) return NextResponse.json({ error: "Invalid visit submission." }, { status: 400 });
-    if (role === "Parent" && (!isValidName(body.childName || "") || !/^GRADE (7|8|9|10|11|12)$/.test(normalizeLabel(body.childGrade)) || !body.childSection?.trim())) {
-      return NextResponse.json({ error: "Enter your child’s name, grade, and section." }, { status: 400 });
+    if (
+      role === "Parent" &&
+      (
+        !isValidName(body.childName || "") ||
+          !GRADE_PATTERN.test(normalizeLabel(body.childGrade)) ||
+          !body.childSection?.trim()
+      )
+    ) {
+      return fail("Enter your child’s name, grade, and section.");
     }
     const guestError = role === "Guest" ? guestDetailsError(body) : "";
-    if (guestError) return NextResponse.json({ error: guestError }, { status: 400 });
+    if (guestError) return fail(guestError);
     const { data, error } = await supabase.rpc("record_visitor_visit", {
-      submission: body.submissionKey, visitor_role: role, visitor_name: normalizeLabel(body.fullName),
+      submission: body.submissionKey,
+      visitor_role: role,
+      visitor_name: normalizeLabel(body.fullName),
       organization: role === "Guest" ? normalizeLabel(body.organization) : "",
       child: role === "Parent" ? normalizeLabel(body.childName) : "",
       child_grade: role === "Parent" ? normalizeLabel(body.childGrade) : "",
@@ -37,29 +49,86 @@ export async function POST(request: Request) {
       guest_lrn: role === "Guest" && body.visitorKind === EXTERNAL_STUDENT ? body.visitorLrn : null,
       duration: transactionDuration(body.durationMs),
     });
-    if (error) return NextResponse.json({ error: "Unable to record this visit. Check the details and try again." }, { status: 400 });
-    return NextResponse.json({ ok: true, fullName: normalizeLabel(body.fullName), status: data?.status, recordedAt: data?.recordedAt });
+    if (error) return fail("Unable to record this visit. Check the details and try again.");
+    return NextResponse.json({
+      ok: true,
+      fullName: normalizeLabel(body.fullName),
+      status: data?.status,
+      recordedAt: data?.recordedAt,
+    });
   }
+
   let student;
   try {
     student = await resolveKioskStudent(supabase, body);
-  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to verify student." }, { status: 400 }); }
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : "Unable to verify student.");
+  }
   const grade = normalizeLabel(student.grade_level || body.grade);
   const section = normalizeLabel(student.section || body.section);
+
   // The selected class session decides the subject and whether the student is Late.
-  let session: { id: string; subject_id: string; started_at: string; ended_at: string | null; scheduled_end_at: string | null; late_after_minutes: number; grade_level: string; section: string } | null = null;
+  let session:
+    | {
+      id: string;
+      subject_id: string;
+      started_at: string;
+      ended_at: string | null;
+      scheduled_end_at: string | null;
+      late_after_minutes: number;
+      grade_level: string;
+      section: string;
+    }
+    | null = null;
   if (body.sessionId) {
-    const found = await supabase.from("class_sessions").select("id,subject_id,started_at,ended_at,scheduled_end_at,late_after_minutes,grade_level,section").eq("id", body.sessionId).maybeSingle();
-    if (found.error || !found.data) return NextResponse.json({ error: "That class no longer exists. Refresh and choose another class." }, { status: 409 });
+    const found = await supabase.from("class_sessions")
+      .select("id,subject_id,started_at,ended_at,scheduled_end_at,late_after_minutes,grade_level,section")
+      .eq("id", body.sessionId)
+      .maybeSingle();
+    if (found.error || !found.data) return fail("That class no longer exists. Refresh and choose another class.", 409);
     session = found.data;
-    if (session.grade_level && (normalizeLabel(session.grade_level) !== grade || normalizeLabel(session.section) !== section)) return NextResponse.json({ error: "This class session is for a different section." }, { status: 403 });
+    if (
+      session.grade_level &&
+      (normalizeLabel(session.grade_level) !== grade || normalizeLabel(session.section) !== section)
+    ) return fail("This class session is for a different section.", 403);
   }
-  const subjectResult = await supabase.from("subjects").select("id").eq("id", session?.subject_id || body.subjectId).eq("active", true).maybeSingle();
+  const subjectResult = await supabase.from("subjects")
+    .select("id")
+    .eq("id", session?.subject_id || body.subjectId)
+    .eq("active", true)
+    .maybeSingle();
   const subject = subjectResult.data;
-  if (!subject) return NextResponse.json({ error: "Select a valid class/subject." }, { status: 400 });
-  const status = session && Date.now() > Date.parse(session.started_at) + session.late_after_minutes * 60_000 ? "Late" : "Present";
-  const { data: recorded, error } = await supabase.from("attendance_logs").insert({ student_id: student.id, scanned_by: null, status, session_id: session?.id || null, subject_id: subject?.id || null, class_grade_level: grade, class_section: section, submission_key: body.submissionKey, duration_ms: transactionDuration(body.durationMs) }).select("scanned_at").single();
-  if (error?.code === "23505") return NextResponse.json({ error: "Attendance has already been recorded for this student and subject today.", duplicate: true }, { status: 409 });
-  if (error) return NextResponse.json({ error: error.message }, { status: error.code === "P0001" ? 409 : 400 });
-  return NextResponse.json({ ok: true, message: "Attendance Recorded Successfully.", status, fullName: student.full_name, recordedAt: recorded?.scanned_at });
+  if (!subject) return fail("Select a valid class/subject.");
+
+  const status = session && Date.now() > Date.parse(session.started_at) + session.late_after_minutes * 60_000
+    ? "Late"
+    : "Present";
+  const { data: recorded, error } = await supabase.from("attendance_logs")
+    .insert({
+      student_id: student.id,
+      scanned_by: null,
+      status,
+      session_id: session?.id || null,
+      subject_id: subject.id,
+      class_grade_level: grade,
+      class_section: section,
+      submission_key: body.submissionKey,
+      duration_ms: transactionDuration(body.durationMs),
+    })
+    .select("scanned_at")
+    .single();
+  if (error?.code === "23505")
+    return fail("Attendance has already been recorded for this student and subject today.", 409, { duplicate: true });
+  // Messages raised by our own database rules (P0001) are written for people; anything else stays private.
+  if (error)
+    return (
+      error.code === "P0001" ? fail(error.message, 409) : fail("Unable to record attendance. Please try again.", 503)
+    );
+  return NextResponse.json({
+    ok: true,
+    message: "Attendance Recorded Successfully.",
+    status,
+    fullName: student.full_name,
+    recordedAt: recorded?.scanned_at,
+  });
 }
