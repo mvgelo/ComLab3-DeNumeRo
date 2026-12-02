@@ -85,7 +85,7 @@ export default function QuickSignIn() {
       <div className="session-form quick-sign-in">
         <div>
           <h2><QrCode aria-hidden="true" /> Quick sign-in</h2>
-          <p>Sign in from the welcome screen by scanning your QR{admin ? " or entering your PIN with your email" : ""}. Keep both private.</p>
+          <p>Sign in from the welcome screen by scanning your QR{admin ? " or entering your PIN. The PIN signs you in on its own, no email needed" : ""}. Keep both private.</p>
         </div>
         <div className="quick-block">
           <b>Sign-in QR</b>
@@ -97,7 +97,7 @@ export default function QuickSignIn() {
         {admin && (
           <form className="quick-block" onSubmit={savePin}>
             <b>Sign-in PIN</b>
-            <small>{status?.hasPin ? "A PIN is set. Saving a new one replaces it." : "No PIN yet. Used with your email address."}</small>
+            <small>{status?.hasPin ? "A PIN is set. Saving a new one replaces it." : "No PIN yet. Choose one only you know; it cannot match another administrator's PIN."}</small>
             <div className="quick-pin">
               <SecretInput inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="new-password" placeholder="6 digits" aria-label="New sign-in PIN" value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, ""))} required />
               <SecretInput inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="new-password" placeholder="Repeat PIN" aria-label="Repeat sign-in PIN" value={repeat} onChange={event => setRepeat(event.target.value.replace(/\D/g, ""))} required />

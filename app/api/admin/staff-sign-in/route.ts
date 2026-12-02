@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { fail, NO_STORE } from "@/lib/api";
 import { hashPin, isValidPin } from "@/lib/approval-pin";
 import { requireStaff, serviceClient } from "@/lib/staff";
-import { QR_PREFIX, hashToken, isSimplePin, newToken } from "@/lib/staff-sign-in";
+import { QR_PREFIX, attemptAllowed, hashToken, isSimplePin, loginPinInUse, newToken } from "@/lib/staff-sign-in";
 
 // Each staff member manages their own quick sign-in: a QR (everyone) and a PIN (administrators).
 export async function GET() {
@@ -28,6 +28,9 @@ export async function POST(request: Request) {
     if (auth.role !== "Admin") return fail("Only administrators can use a sign-in PIN.", 403);
     if (!isValidPin(pin)) return fail("Use exactly 6 digits.", 400);
     if (isSimplePin(pin)) return fail("Choose a PIN that is not a repeated or simple sequence.", 400);
+    // A PIN on its own signs someone in, so two administrators can never share one. Checking is rate-limited so it cannot be used to find another administrator's PIN.
+    if (!(await attemptAllowed(db, "staff-pin-set", auth.user.id, 10))) return fail("Too many attempts. Wait a minute and try again.", 429);
+    if (await loginPinInUse(db, pin, auth.user.id)) return fail("Choose a different PIN.", 409);
     const { error } = await db.from("staff_login_codes").upsert({ staff_id: auth.user.id, pin_hash: hashPin(pin), created_at: new Date().toISOString() }, { onConflict: "staff_id" });
     if (error) return fail("Unable to save the PIN.", 400);
     return NextResponse.json({ ok: true }, { headers: NO_STORE });

@@ -19,7 +19,7 @@ import {
   Users,
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
-import EquipmentDirectory from "./EquipmentDirectory";
+import EquipmentDirectory, { type Availability } from "./EquipmentDirectory";
 import RegisterModal from "./RegisterModal";
 import ConfirmDialog from "@/app/components/ui/ConfirmDialog";
 import Modal from "@/app/components/ui/Modal";
@@ -34,8 +34,8 @@ import { sendJson } from "@/lib/http";
 const VIEWS: Record<View, { title: string; description: string }> = {
   attendance: { title: "Attendance records", description: "Review class attendance and export your records." },
   active: { title: "Active borrowings", description: "Track outstanding loans and approve received devices." },
-  available: { title: "Available devices", description: "Browse devices that are ready to borrow." },
-  inventory: { title: "Equipment inventory", description: "Manage devices, condition, and availability." },
+  available: { title: "Full inventory", description: "Every device with its availability, condition, and QR." },
+  inventory: { title: "Full inventory", description: "Every device with its availability, condition, and QR. Filter by Available or Not available." },
 };
 type ApprovalQr = { name: string; qrValue: string };
 
@@ -44,9 +44,10 @@ export default function AdminPage() {
   const query = useSearchParams();
   const toast = useToast();
   const requested = query.get("view");
-  const view: View = requested === "active" || requested === "available" || requested === "inventory"
-    ? requested
-    : "attendance";
+  // Available devices used to be its own page. It is now the Availability filter on Full inventory, so old links still land there.
+  const view: View = requested === "active" ? "active" : requested === "inventory" || requested === "available" ? "inventory" : "attendance";
+  const availabilityParam = requested === "available" ? "available" : query.get("availability");
+  const availability: Availability = availabilityParam === "available" || availabilityParam === "unavailable" ? availabilityParam : "all";
   const [borrowing, setBorrowing] = useState<Borrowing[]>([]);
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [subjects, setSubjects] = useState<NonNullable<Subject>[]>([]);
@@ -189,6 +190,7 @@ export default function AdminPage() {
       search,
     ));
   const open = (next: View) => () => router.push(`/admin?view=${next}`);
+  const setAvailability = (value: Availability) => router.replace(value === "all" ? "/admin?view=inventory" : `/admin?view=inventory&availability=${value}`);
   const count = (value: number) => loading ? null : value;
 
   return (
@@ -201,7 +203,7 @@ export default function AdminPage() {
           {isAdmin && view === "active" && (
             <button onClick={() => void approvalCode("GET")}><QrCode />Approval QR</button>
           )}
-          {isAdmin && (view === "available" || view === "inventory") && (
+          {isAdmin && view === "inventory" && (
             <button className="primary" onClick={() => setRegistering(true)}><Plus />Add device</button>
           )}
         </div>
@@ -213,7 +215,7 @@ export default function AdminPage() {
           icon={<PackageCheck />}
           label="Available devices"
           value={count(available.length)}
-          onOpen={open("available")}
+          onOpen={() => router.push("/admin?view=inventory&availability=available")}
         />
         <Stat
           icon={<AlertTriangle />}
@@ -346,7 +348,7 @@ export default function AdminPage() {
           </div>
         )}
         {
-          (view === "available" || view === "inventory") &&
+          view === "inventory" &&
           (
             loading && !equipment.length ? (
               <ResponsiveTable
@@ -366,7 +368,9 @@ export default function AdminPage() {
               </ResponsiveTable>
             ) : (
               <EquipmentDirectory
-                rows={view === "available" ? available : equipment}
+                rows={equipment}
+                availability={availability}
+                onAvailability={setAvailability}
                 search={search}
                 canEdit={isAdmin}
                 onSaved={() => void loadRecords()}

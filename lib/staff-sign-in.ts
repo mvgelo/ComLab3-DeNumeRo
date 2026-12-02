@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { pinMatches } from "@/lib/approval-pin";
 
 export const QR_PREFIX = "STAFF:";
 
@@ -29,4 +30,27 @@ export async function startStaffSession(db: SupabaseClient, email: string) {
   const supabase = await createClient();
   const { error: sessionError } = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
   return sessionError ? "Unable to start your session. Try again." : null;
+}
+
+type LoginPin = { staff_id: string; pin_hash: string | null };
+
+async function loginPins(db: SupabaseClient) {
+  const { data } = await db.from("staff_login_codes").select("staff_id,pin_hash").not("pin_hash", "is", null);
+  return (data ?? []) as LoginPin[];
+}
+
+async function matching(pin: string, rows: LoginPin[]) {
+  // Every stored PIN is checked, so the time taken does not reveal which row matched.
+  const results = await Promise.all(rows.map(row => pinMatches(pin, row.pin_hash)));
+  return rows.filter((_, index) => results[index]).map(row => row.staff_id);
+}
+
+/** The staff members whose sign-in PIN this is. PINs are meant to be unique, so one entry is expected. */
+export async function staffByLoginPin(db: SupabaseClient, pin: string) {
+  return matching(pin, await loginPins(db));
+}
+
+/** True when another administrator already uses this sign-in PIN. A PIN on its own must identify one person. */
+export async function loginPinInUse(db: SupabaseClient, pin: string, exceptId: string) {
+  return (await matching(pin, (await loginPins(db)).filter(row => row.staff_id !== exceptId))).length > 0;
 }

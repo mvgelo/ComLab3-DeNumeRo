@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import DeviceQrCard from "@/app/components/DeviceQrCard";
 import EmptyState from "@/app/components/ui/EmptyState";
 import ResponsiveTable from "@/app/components/ResponsiveTable";
@@ -15,8 +15,12 @@ import { matchesSearch } from "@/lib/search";
 import type { Equipment } from "./types";
 import { sendJson } from "@/lib/http";
 
-export default function EquipmentDirectory({ rows, search, canEdit, onSaved }: {
+export type Availability = "all" | "available" | "unavailable";
+
+export default function EquipmentDirectory({ rows, availability, onAvailability, search, canEdit, onSaved }: {
   rows: Equipment[];
+  availability: Availability;
+  onAvailability: (value: Availability) => void;
   search: string;
   canEdit: boolean;
   onSaved: () => void;
@@ -35,7 +39,17 @@ export default function EquipmentDirectory({ rows, search, canEdit, onSaved }: {
     condition: row.condition,
     status: row.status,
   }));
+  // Availability follows the saved status, so a row you are editing does not vanish the moment you change it.
+  const counts = useMemo(() => {
+    const available = rows.filter(row => row.status === "Available").length;
+    return { all: rows.length, available, unavailable: rows.length - available };
+  }, [rows]);
+  const matching = useMemo(
+    () => new Set(rows.filter(row => availability === "all" || (row.status === "Available") === (availability === "available")).map(row => row.id)),
+    [rows, availability],
+  );
   const filtered = editor.rows.filter(row =>
+    matching.has(row.id) &&
     (!filter || row.device_type?.toUpperCase() === filter) &&
     matchesSearch(
       [row.asset_code, row.device_type, row.model, row.manufacturer_serial, row.laboratory, row.condition, row.status],
@@ -62,6 +76,14 @@ export default function EquipmentDirectory({ rows, search, canEdit, onSaved }: {
   return (
     <>
       <ToolbarPortal slot="filters">
+        <label className="filter-select">
+          Availability
+          <select value={availability} disabled={editor.editing} onChange={event => onAvailability(event.target.value as Availability)}>
+            <option value="all">All devices ({counts.all})</option>
+            <option value="available">Available ({counts.available})</option>
+            <option value="unavailable">Not available ({counts.unavailable})</option>
+          </select>
+        </label>
         <label className="filter-select">
           Type
           <select value={filter} onChange={event => setFilter(event.target.value)}>
@@ -91,7 +113,7 @@ export default function EquipmentDirectory({ rows, search, canEdit, onSaved }: {
       {editor.error && <p className="form-error" role="alert">{editor.error}</p>}
       <ResponsiveTable
         label="Equipment"
-        selectionKey={search + filter}
+        selectionKey={search + filter + availability}
         bulk={canEdit
           ? {
             kind: "equipment",
@@ -206,7 +228,7 @@ export default function EquipmentDirectory({ rows, search, canEdit, onSaved }: {
           </tr>
         ))}
       </ResponsiveTable>
-      {!filtered.length && <EmptyState title="No devices match" hint="Change the type filter or the search." />}
+      {!filtered.length && <EmptyState title="No devices match" hint="Change the availability or type filter, or the search." />}
       {qr && (
         <Modal title={qr.asset_code} onClose={() => setQr(null)}>
           <p>{qr.device_type} · {qr.model}</p>

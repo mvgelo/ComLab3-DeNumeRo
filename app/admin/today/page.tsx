@@ -97,7 +97,7 @@ export default function TodayPage() {
           icon={<PackageCheck />}
           label="Devices available"
           value={data ? data.availableCount : null}
-          onOpen={() => router.push("/admin?view=available")}
+          onOpen={() => router.push("/admin?view=inventory&availability=available")}
         />
       </div>
       <div className="today-grid">

@@ -162,20 +162,8 @@ export default function LoginForm({ role }: { role: Role }) {
         )}
 
         {method === "pin" && admin && (
-          <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void quick("/api/auth/staff-pin", { email: email.trim(), pin }); }}>
-            <label>
-              Email address
-              <TextInput
-                type="email"
-                name="email"
-                autoComplete="username"
-                value={email}
-                onChange={event => setEmail(event.target.value)}
-                placeholder="name@school.edu.ph"
-                required
-                autoFocus
-              />
-            </label>
+          <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void quick("/api/auth/staff-pin", { pin }); }}>
+            <p className="login-hint">Enter your personal 6-digit sign-in PIN. No email is needed.</p>
             <label>
               Sign-in PIN
               <SecretInput
@@ -187,6 +175,7 @@ export default function LoginForm({ role }: { role: Role }) {
                 value={pin}
                 onChange={event => setPin(event.target.value.replace(/\D/g, ""))}
                 required
+                autoFocus
               />
             </label>
             {error && <p className="form-error" role="alert">{error}</p>}

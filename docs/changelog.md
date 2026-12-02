@@ -1,5 +1,10 @@
 # Change notes (moved from the old README)
 
+## PIN sign-in without email
+
+- Administrators sign in with their 6-digit sign-in PIN alone. Each PIN must be unique to one administrator, and saving a PIN that another administrator already uses is refused. Attempts are limited to 10 a minute across the site and 5 a minute per client.
+- An administrator whose existing PIN matches another administrator's is told to sign in with their password and choose a new one.
+
 ## Kiosk self-registration, school-year groups, staff QR view, table scrolling
 
 - Apply `supabase/migrations/0015_kiosk_registration_and_staff_qr.sql` before deploying.
