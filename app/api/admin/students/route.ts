@@ -9,7 +9,7 @@ export async function GET() {
   if (auth.error) return auth.error;
   if (auth.role !== "Admin") return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   const { data, error } = await readPages((a, b) => auth.supabase.from("students")
-    .select("id,student_number,full_name,grade_level,section,strand,phone,email,facebook,status,created_at")
+    .select("id,student_number,full_name,grade_level,section,strand,phone,email,facebook,status,created_at,registered_at,qr_print_requested_at")
     .eq("role", "Student")
     .eq("qr_registered", true)
     .order("full_name")

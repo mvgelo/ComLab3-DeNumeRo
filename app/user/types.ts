@@ -9,6 +9,8 @@ export type Step =
   | "borrow"
   | "pending"
   | "return"
+  | "register"
+  | "registered"
   | "done"
   | "notfound";
 export type ScanTarget = "person" | "device" | "approval" | null;
@@ -22,7 +24,10 @@ export type StudentInfo = {
   phone: string;
   email: string;
   facebook: string;
+  /** True when the person chose not to register: the visit is logged but nothing is saved to Registered students. */
+  unregistered?: boolean;
 };
+export type RegisteredStudent = { id: string; info: StudentInfo };
 export type Subject = { id: string; code: string; name: string };
 export type Contact = { phone: string; email: string; facebook: string };
 export type DoneInfo = { title: string; details: string };

@@ -56,7 +56,7 @@ tests/                     unit tests and in-memory PostgreSQL tests
 ## Setup
 
 1. Copy `.env.example` to `.env.local` and fill in the Supabase values. `SUPABASE_SERVICE_ROLE_KEY` is server-only. Set `APP_ORIGIN` to your public address in production.
-2. Apply migrations `0001`–`0005` and `0007`–`0014` in numeric order. `0006` is the older maintenance schedule that `0010` replaces. `0010` needs the `pg_cron` extension.
+2. Apply migrations `0001`–`0005` and `0007`–`0015` in numeric order. `0006` is the older maintenance schedule that `0010` replaces. `0010` needs the `pg_cron` extension.
 3. Run `supabase/checks/verify-migrations.sql` and review the output.
 4. Create the first administrator in Supabase Auth, then add a matching row in `profiles` with role `Admin`. Further staff are created from Staff accounts.
 5. `npm ci`, then `npm run dev` and open http://localhost:3000.

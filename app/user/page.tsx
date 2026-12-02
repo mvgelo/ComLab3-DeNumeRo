@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import QrScanner from "@/app/components/QrScanner";
 import "../styles/kiosk.css";
-import { Attendance, Borrow, Choose, Done, GuestBorrower, Idle, Manual, NotFound, PendingLoans, Return, Shell, Visitor } from "./screens";
+import { Attendance, Borrow, Choose, Done, GuestBorrower, Idle, Manual, NotFound, PendingLoans, Register, Registered, Return, Shell, Visitor } from "./screens";
 import { useKiosk } from "./useKiosk";
 
 const AUTO_RESET_MS = 6000;
@@ -24,6 +24,8 @@ export default function UserPage() {
   return <Shell k={k} photo={photo}>
     {step === "idle" && <Idle k={k} />}
     {step === "manual" && <Manual k={k} />}
+    {step === "register" && <Register k={k} />}
+    {step === "registered" && <Registered k={k} />}
     {step === "visitor" && <Visitor k={k} />}
     {step === "guest" && <GuestBorrower k={k} />}
     {step === "choose" && <Choose k={k} />}

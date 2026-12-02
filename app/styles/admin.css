@@ -1,4 +1,4 @@
-/* Staff area: the page scrolls naturally so every form and action stays reachable. */
+/* Staff area: forms and summaries flow with the page; every table scrolls inside its own box (headers stay pinned). */
 
 /* Shell */
 .admin-shell { min-height: 100dvh; display: grid; grid-template-columns: var(--side-w, 248px) minmax(0, 1fr); align-items: start; background: linear-gradient(160deg, #e8f0e9, var(--paper) 26rem); }
@@ -36,7 +36,7 @@
 .admin-menu-toggle { display: none; }
 
 /* Main column */
-.admin-main { min-width: 0; min-height: 100dvh; display: flex; flex-direction: column; gap: 12px; padding: 14px clamp(12px, 1.8vw, 24px) 24px; }
+.admin-main { min-width: 0; overflow-x: clip; min-height: 100dvh; display: flex; flex-direction: column; gap: 12px; padding: 14px clamp(12px, 1.8vw, 24px) 24px; }
 .admin-main > * { flex: none; }
 .admin-main > [role="alert"]:not(.form-error) { padding: 12px 14px; border-radius: var(--r-md); background: var(--red-100); color: var(--red-700); font-weight: 600; }
 .page-breadcrumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; color: var(--muted); font-size: 12.5px; }
@@ -99,7 +99,9 @@ button.stat:active { transform: translateY(0); }
 
 /* Tables */
 .table-region { min-width: 0; width: 100%; }
-.mobile-card-table { overflow: auto; border-top: 1px solid var(--line-soft); overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b7c7bc transparent; }
+.mobile-card-table { overflow: auto; max-height: var(--table-height, clamp(240px, calc(100dvh - 340px), 680px)); border-top: 1px solid var(--line-soft); overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: #b7c7bc transparent; }
+/* Two lists on one page (attendance, staff groups, history) share the height instead of each taking a full screen. */
+.attendance-directory .mobile-card-table, .staff-group .mobile-card-table, .panel-split .mobile-card-table, .history-attendance .mobile-card-table { --table-height: clamp(200px, calc(50dvh - 120px), 460px); }
 .mobile-card-table table { width: 100%; min-width: max-content; border-collapse: separate; border-spacing: 0; text-align: left; }
 .mobile-card-table th { position: sticky; top: 0; z-index: 2; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #f3f7f4; color: var(--muted); font-size: 12.5px; font-weight: 700; white-space: nowrap; text-align: left; }
 .mobile-card-table td { padding: 8px 12px; border-bottom: 1px solid var(--line-soft); color: var(--ink-2); font-size: 13px; white-space: nowrap; vertical-align: middle; transition: background-color .12s; }
@@ -112,8 +114,21 @@ button.stat:active { transform: translateY(0); }
 tr.row-overdue td { background: #fdf3f2; }
 tr.row-overdue:hover td { background: #fbe9e7 !important; }
 .mobile-card-table td input:not([type="checkbox"]), .mobile-card-table td select { height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: #fff; color: var(--ink); font: 400 13.5px var(--font-ui); }
-.mobile-card-table td input:not([type="checkbox"]) { width: 130px; }
-.mobile-card-table td select { width: 120px; }
+.mobile-card-table td input:not([type="checkbox"]) { width: 100%; min-width: 150px; max-width: 280px; }
+.mobile-card-table td select { width: 100%; min-width: 120px; max-width: 220px; }
+.mobile-card-table td .academic-select { min-width: 140px; }
+/* Editing: every column keeps the room its field needs and the box scrolls sideways instead of squeezing or clipping fields. */
+.mobile-card-table.editing table { min-width: max-content; }
+.mobile-card-table.editing td { white-space: nowrap; vertical-align: top; }
+.mobile-card-table.editing td.assignments-cell, .mobile-card-table.editing td.student-contact-cell { white-space: normal; }
+.staff-directory .mobile-card-table.editing table { min-width: 760px; }
+.print-chip { margin-left: 8px; }
+/* Registered students: search and buttons share the first row, the filters take the second, and the table gets the rest of the screen. */
+.students-toolbar > .list-filters { order: 1; flex: 1 1 240px; }
+.students-toolbar > .directory-toolbar { order: 2; margin-left: auto; }
+.students-toolbar > .directory-filters { order: 3; flex: 1 1 100%; }
+.students-toolbar .directory-filters select { max-width: 150px; text-overflow: ellipsis; }
+.year-group .mobile-card-table { --table-height: max(260px, calc(100dvh - 370px)); }
 .mobile-card-table tr:has(> .row-selection input:checked) td { background: var(--green-50); }
 .mobile-card-table td.row-selection input, .table-selection input { width: 19px; height: 19px; cursor: pointer; }
 .assignments-cell { min-width: 380px; max-width: 520px; white-space: normal !important; }
@@ -250,7 +265,7 @@ tr.row-overdue:hover td { background: #fbe9e7 !important; }
 @media (max-width: 640px) {
   .stat b { font-size: 22px; }
   .data-tools, .management-toolbar { padding: 10px 12px; }
-  .mobile-card-table { overflow: visible; border: 0; padding: 0 10px 10px; }
+  .mobile-card-table, .attendance-directory .mobile-card-table, .staff-group .mobile-card-table, .panel-split .mobile-card-table, .history-attendance .mobile-card-table { --table-height: 68dvh; overflow-x: hidden; overflow-y: auto; border: 0; padding: 10px; }
   .mobile-card-table table { display: block; min-width: 0; width: 100%; }
   .mobile-card-table thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
   .mobile-card-table tbody { display: grid; gap: 8px; }
@@ -258,7 +273,9 @@ tr.row-overdue:hover td { background: #fbe9e7 !important; }
   .mobile-card-table td, .staff-directory .mobile-card-table td { display: grid; grid-template-columns: minmax(84px, .7fr) minmax(0, 1.3fr); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line-soft); white-space: normal; overflow-wrap: anywhere; background: transparent !important; }
   .mobile-card-table td:last-child { border-bottom: 0; }
   .mobile-card-table td::before { content: attr(data-label); color: var(--muted); font-size: 12.5px; font-weight: 700; }
-  .mobile-card-table td input:not([type="checkbox"]), .mobile-card-table td select { width: 100%; }
+  .mobile-card-table td input:not([type="checkbox"]), .mobile-card-table td select { width: 100%; min-width: 0; max-width: none; }
+  .mobile-card-table.editing table, .staff-directory .mobile-card-table.editing table { min-width: 0; }
+  .mobile-card-table.editing td { white-space: normal; }
   .mobile-card-table td:has(.row-actions) { grid-template-columns: 1fr; }
   .mobile-card-table .row-actions button { flex: 1 1 auto; }
   .mobile-card-table tr.row-overdue { border-color: #efc2be; background: #fdf3f2; }

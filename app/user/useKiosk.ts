@@ -5,6 +5,7 @@ import type {
   DoneInfo,
   LiveSession,
   PendingLoan,
+  RegisteredStudent,
   ScanTarget,
   Step,
   StudentInfo,
@@ -52,6 +53,10 @@ export function useKiosk() {
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<DoneInfo | null>(null);
   const [revision, setRevision] = useState(0);
+  // Details typed by someone whose Student ID/LRN is new to the system, while they decide whether to register.
+  const [offer, setOffer] = useState<StudentInfo | null>(null);
+  const [registered, setRegistered] = useState<RegisteredStudent | null>(null);
+  const [printState, setPrintState] = useState<"idle" | "sending" | "sent">("idle");
   const submitting = useRef(false);
   const startedAt = useRef<number | null>(null);
   const lookup = useRef<AbortController | null>(null);
@@ -114,6 +119,9 @@ export function useKiosk() {
     setDone(null);
     setScan(null);
     setSaving(false);
+    setOffer(null);
+    setRegistered(null);
+    setPrintState("idle");
     setRevision(value => value + 1);
     setStep("idle");
   }, []);
@@ -147,6 +155,7 @@ export function useKiosk() {
               section: student.section,
               strand: student.strand,
               personQr,
+              unregistered: student.unregistered ? "true" : "",
             },
             { signal: controller.signal },
           );
@@ -315,6 +324,7 @@ export function useKiosk() {
         strand: student.strand,
         ...selection,
         personQr,
+        unregistered: student.unregistered ? "true" : "",
       },
       "Attendance recorded",
       student.fullName,
@@ -368,6 +378,7 @@ export function useKiosk() {
           section: student.section,
           strand: student.strand,
           personQr,
+          unregistered: student.unregistered ? "true" : "",
         },
         "Borrowing recorded",
         `${student.fullName} · ${deviceQr}`,
@@ -399,15 +410,103 @@ export function useKiosk() {
     setError("");
     try {
       const response = await sendJson("/api/kiosk/verify-student", "POST", { ...info, studentNumber: info.lrn });
-      const data = await response.json();
+      const data = await response.json() as { error?: string; status?: string };
       if (!response.ok) throw new Error(data.error || "Unable to verify details.");
-      beginSession(info, "");
+      // Nothing matches a registered account: ask whether to register before going on.
+      if (data.status === "new") setOffer(info);
+      else beginSession(info, "");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Unable to verify details.");
     } finally {
       setSaving(false);
     }
   }, [beginSession]);
+
+  /** "No": the visit is still recorded, but nothing is added to Registered students. */
+  const skipRegistration = useCallback(() => {
+    if (!offer) return;
+    beginSession({ ...offer, unregistered: true }, "");
+    setOffer(null);
+  }, [beginSession, offer]);
+
+  /** "Yes": ask for the contact details that registration needs. */
+  const startRegistration = useCallback(() => {
+    setError("");
+    setStep("register");
+  }, []);
+
+  const cancelRegistration = useCallback(() => {
+    setOffer(null);
+    setError("");
+    setStep("manual");
+  }, []);
+
+  const submitRegistration = useCallback(async (details: Contact) => {
+    if (!offer || submitting.current) return;
+    if (countContacts(details) < 2) {
+      setError("Add at least two ways to reach you: phone, email or Facebook.");
+      return;
+    }
+    submitting.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await sendJson("/api/kiosk/register-student", "POST", {
+        fullName: offer.fullName,
+        studentNumber: offer.lrn,
+        grade: offer.grade,
+        section: offer.section,
+        strand: offer.strand,
+        ...details,
+      });
+      const data = await response.json() as Partial<StudentInfo> & { error?: string; id?: string };
+      if (!response.ok || !data.id) throw new Error(data.error || "Unable to register you right now.");
+      setRegistered({
+        id: data.id,
+        info: {
+          fullName: data.fullName || offer.fullName,
+          lrn: data.lrn || offer.lrn,
+          role: "Student",
+          grade: data.grade || offer.grade,
+          section: data.section || offer.section,
+          strand: data.strand || "",
+          phone: data.phone || "",
+          email: data.email || "",
+          facebook: data.facebook || "",
+        },
+      });
+      setPrintState("idle");
+      setOffer(null);
+      setStep("registered");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Unable to register you right now.");
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
+  }, [offer]);
+
+  const requestPrintedCopy = useCallback(async () => {
+    if (!registered || printState !== "idle") return;
+    setPrintState("sending");
+    setError("");
+    try {
+      const response = await sendJson("/api/kiosk/request-print", "POST", { personQr: `STUDENT:${registered.id}` });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Unable to send your request.");
+      setPrintState("sent");
+    } catch (failure) {
+      setPrintState("idle");
+      setError(failure instanceof Error ? failure.message : "Unable to send your request.");
+    }
+  }, [printState, registered]);
+
+  /** After registering, carry on with what the student came to do, signed in with their new QR. */
+  const continueRegistered = useCallback(() => {
+    if (!registered) return;
+    beginSession(registered.info, `STUDENT:${registered.id}`);
+    setRegistered(null);
+  }, [beginSession, registered]);
 
   const submitVisitor = useCallback(async (visitor: VisitorInput) => {
     startTiming();
@@ -462,6 +561,9 @@ export function useKiosk() {
     saving,
     done,
     revision,
+    offer,
+    registered,
+    printState,
     contactCount: countContacts(contact),
     today: phToday(),
     maxDate: phDay(MAX_LOAN_DAYS),
@@ -490,6 +592,12 @@ export function useKiosk() {
     submitBorrow,
     submitReturn,
     submitManual,
+    skipRegistration,
+    startRegistration,
+    cancelRegistration,
+    submitRegistration,
+    requestPrintedCopy,
+    continueRegistered,
     submitVisitor,
     submitGuestAttendance,
   };

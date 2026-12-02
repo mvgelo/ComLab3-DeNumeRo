@@ -9,6 +9,8 @@ import useBulkEdit from "@/app/components/useBulkEdit";
 import AssignmentsEditor, { type AssignmentDraft } from "../AssignmentsEditor";
 import { matchesSearch } from "@/lib/search";
 import { sendJson } from "@/lib/http";
+import { QrCode } from "lucide-react";
+import StaffQrModal from "./StaffQrModal";
 
 type Staff = {
   id: string;
@@ -27,6 +29,7 @@ export default function StaffDirectory({ refresh, subjects }: { refresh: number;
   const [search, setSearch] = useState("");
   const [deleting, setDeleting] = useState<Staff | null>(null);
   const [busy, setBusy] = useState(false);
+  const [qrFor, setQrFor] = useState<Staff | null>(null);
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/admin/users", { cache: "no-store" });
@@ -164,6 +167,7 @@ export default function StaffDirectory({ refresh, subjects }: { refresh: number;
                   </td>
                   <td>
                     <div className="row-actions">
+                      <button disabled={editor.editing} onClick={() => setQrFor(row)}><QrCode />QR</button>
                       <button
                         className="danger"
                         disabled={editor.editing || busy || row.id === currentId}
@@ -180,6 +184,7 @@ export default function StaffDirectory({ refresh, subjects }: { refresh: number;
           </section>
         );
       })}
+      {qrFor && <StaffQrModal person={qrFor} onClose={() => setQrFor(null)} />}
       <ConfirmDialog
         open={Boolean(deleting)}
         title="Delete staff account?"

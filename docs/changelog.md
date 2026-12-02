@@ -1,5 +1,14 @@
 # Change notes (moved from the old README)
 
+## Kiosk self-registration, school-year groups, staff QR view, table scrolling
+
+- Apply `supabase/migrations/0015_kiosk_registration_and_staff_qr.sql` before deploying.
+- Kiosk: when someone types details whose Student ID/LRN is new to the system, a pop-up asks whether to register. **No** logs the visit without adding anyone to Registered students. **Yes** asks for contact details (at least two), registers the student, shows their QR ("Take a photo of your QR code") and offers a printed copy request. Requests appear as "Print requested" on Registered students, with a Mark printed action.
+- Registered students are grouped by school year (June to May, Philippine time), newest first.
+- Staff accounts: the QR action is back and shows each staff member's existing QR. Nothing new is created.
+- Every table scrolls inside its own box with pinned headers; edit mode no longer squeezes or clips fields.
+
+
 ## Compact UI pass and staff quick sign-in
 
 - **Whitespace:** page padding, card padding, table rows, form gaps, buttons and the kiosk screens are all tighter. Table rows default to 10 per page.

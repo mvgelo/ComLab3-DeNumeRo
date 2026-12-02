@@ -60,7 +60,8 @@
 
 /* Idle screen */
 .kx-idle { width: min(1120px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: clamp(20px, 4vw, 48px); align-items: center; padding-block: 8px; }
-.kx-copy .kx-actions { display: grid; max-width: 400px; margin-top: 16px; }
+.kx-copy .kx-actions { display: grid; margin-top: 16px; }
+.kx-copy .kx-actions, .kx-copy .kx-visitor-paths { max-width: 460px; }
 .kx-copy > .kx-error { max-width: 34em; margin-top: 10px; }
 .kx-side { display: grid; gap: 10px; }
 .kx-scanzone { position: relative; display: grid; justify-items: center; gap: 6px; padding: clamp(12px, 2.6dvh, 22px) 16px; border: 3px dashed var(--leaf); border-radius: 28px; background: rgb(255 255 255 / .08); color: #fff; font: inherit; text-align: center; transition: background-color .15s, transform .2s var(--ease); }
@@ -80,12 +81,14 @@
 .kx-live small { display: block; color: #b8d1c6; font-size: 14px; }
 .kx-live-label { display: flex; align-items: center; gap: 8px; color: #b8d1c6; font-size: 14px; font-weight: 600; }
 .kx-live-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); animation: live-pulse 2s infinite; }
-.kx-visitor-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 8px; margin-top: 12px; }
+.kx-visitor-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .kx-visitor-paths button { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 14px; border: 1px solid rgb(214 238 222 / .3); border-radius: var(--r-md); background: rgb(9 43 32 / .7); color: #fff; text-align: start; transition: border-color .15s, background-color .15s, transform .12s var(--ease); }
 .kx-visitor-paths button:hover { border-color: var(--leaf); background: var(--forest-800); }
 .kx-visitor-paths button:active { transform: scale(.98); }
 .kx-visitor-paths button svg { width: 22px; flex: none; color: var(--leaf); }
-.kx-visitor-paths button > span:last-child { margin-inline-start: auto; }
+.kx-visitor-paths button > span:last-child { display: none; }
+.kx-visitor-paths button > span:nth-of-type(1) { min-width: 0; }
+.kx-visitor-paths small { font-size: 12px; line-height: 1.3; }
 .kx-visitor-paths b, .kx-visitor-paths small { display: block; }
 .kx-visitor-paths small { color: #d6e8dc; }
 
@@ -202,7 +205,7 @@
   .kx-head, .kx-foot { flex-wrap: wrap; }
   .kx-idle, .kx-two-col, .kx-tiles { grid-template-columns: 1fr; }
   .kx-idle { gap: 16px; }
-  .kx-copy .kx-actions { max-width: none; }
+  .kx-copy .kx-actions, .kx-copy .kx-visitor-paths { max-width: none; }
   .kx-scanzone:not(.ink) { display: none; }
   .kx-side { grid-template-columns: 1fr 1fr; align-items: start; }
   .kx-avail ul { max-height: 300px; }
@@ -242,3 +245,15 @@
 .kx-card details > summary::-webkit-details-marker { display: none; }
 .kx-card details[open] > summary { margin-bottom: 10px; }
 .kx-avail ul[role="status"] { max-height: none; }
+
+/* Registration at the kiosk: the new QR and the printed-copy request */
+.kx-registered { align-items: stretch; }
+.kx-registered .kx-qr-panel { align-items: center; justify-content: center; }
+.kx-take-photo { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--r-md); background: var(--leaf-soft); color: var(--forest-900); font-size: 19px; font-weight: 800; }
+.kx-take-photo svg { width: 26px; height: 26px; flex: none; }
+.kx-print { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); }
+.kx-print > b { font-size: 16px; }
+.kx-btn.ghost-dark { min-height: 48px; border-color: var(--green-600); background: #fff; color: var(--green-700); font-size: 16px; text-align: left; }
+.kx-btn.ghost-dark:hover:not(:disabled) { background: var(--green-50); }
+.kx-sent { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); background: var(--green-100); color: var(--green-700); font-weight: 700; }
+.kx-sent svg { width: 20px; height: 20px; flex: none; }

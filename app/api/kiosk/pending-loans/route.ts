@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { NO_STORE } from "@/lib/api";
-import { resolveKioskStudent } from "@/lib/kiosk-student";
+import { isUnregistered, resolveKioskStudent, unregisteredStudent } from "@/lib/kiosk-student";
 import { serviceClient } from "@/lib/staff";
 
 export async function POST(request: Request) {
@@ -8,7 +8,9 @@ export async function POST(request: Request) {
   const db = serviceClient();
   let student;
   try {
-    student = await resolveKioskStudent(db, body);
+    // Someone who chose not to register has loans only if they borrowed before; nothing is created here.
+    student = isUnregistered(body) && !body.personQr ? await unregisteredStudent(db, body, false) : await resolveKioskStudent(db, body);
+    if (!student) return NextResponse.json({ loans: [] }, { headers: NO_STORE });
   } catch {
     return NextResponse.json({ error: "Verify your student details again to see your loans." }, { status: 403 });
   }

@@ -95,7 +95,7 @@ function RecordTable({ headers, children, className = "admin-table", label = "Re
       </>}
     </div>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <div className={`${className} mobile-card-table`}><table id={tableId} aria-label={label}>
+    <div className={`${className} mobile-card-table${selectable ? " editing" : ""}`}><table id={tableId} aria-label={label}>
       <thead><tr>{selectable && <th scope="col">Select</th>}{headers.map(header => <th scope="col" key={header}>{header}</th>)}</tr></thead>
       <tbody>{aux}{visible.map((row, index) => {
         if (!isValidElement<RowProps>(row)) return row;

@@ -13,7 +13,6 @@ import { sendJson } from "@/lib/http";
 
 type Subject = { id: string; code: string; name: string };
 type Assignment = { subjectId: string; grade: string; section: string };
-const emptyAssignment = (): Assignment => ({ subjectId: "", grade: "GRADE 7", section: "" });
 
 export default function AdminUsersPage() {
   const [refresh, setRefresh] = useState(0);
@@ -24,7 +23,11 @@ export default function AdminUsersPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [role, setRole] = useState("Teacher");
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [assignments, setAssignments] = useState<Assignment[]>([emptyAssignment()]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  // Controlled fields: always editable, and never refilled by the browser with the signed-in administrator's own login.
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const loadSubjects = useCallback(
     () => fetch("/api/subjects", { cache: "no-store" })
@@ -46,14 +49,16 @@ export default function AdminUsersPage() {
 
   async function createAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const element = event.currentTarget;
-    const form = new FormData(element);
+    if (role === "Teacher" && !assignments.length) {
+      setError("Tick at least one subject, grade level and section for this teacher.");
+      return;
+    }
     setLoading(true);
     setError("");
     const response = await sendJson("/api/admin/users", "POST", {
-      fullName: form.get("fullName"),
-      email: form.get("email"),
-      password: form.get("password"),
+      fullName,
+      email: email.trim(),
+      password,
       role,
       assignments: role === "Teacher" ? assignments : [],
     });
@@ -62,8 +67,10 @@ export default function AdminUsersPage() {
     else {
       setRefresh(value => value + 1);
       toast(`${role} account created.`);
-      element.reset();
-      setAssignments([emptyAssignment()]);
+      setFullName("");
+      setEmail("");
+      setPassword("");
+      setAssignments([]);
       setShowPassword(false);
     }
     setLoading(false);
@@ -94,7 +101,7 @@ export default function AdminUsersPage() {
         <section className="data-panel management-panel">
           <div className="management-form">
             <h2>Create staff account</h2>
-            <form onSubmit={createAccount} className="auth-form">
+            <form onSubmit={createAccount} className="auth-form" autoComplete="off">
               <label>
                 Account type
                 <select name="role" value={role} onChange={e => setRole(e.target.value)}>
@@ -102,17 +109,20 @@ export default function AdminUsersPage() {
                   <option value="Admin">Administrator</option>
                 </select>
               </label>
-              <label>Full name<TextInput name="fullName" placeholder="e.g. Maria L. Santos" required /></label>
+              <label>Full name<TextInput name="fullName" value={fullName} onChange={event => setFullName(event.target.value)} placeholder="e.g. Maria L. Santos" autoComplete="off" required /></label>
               <div className="form-two">
                 <label>
                   Email address
-                  <TextInput name="email" placeholder="e.g. teacher@school.edu.ph" type="email" required />
+                  <TextInput name="newStaffEmail" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. teacher@school.edu.ph" type="email" autoComplete="off" required />
                 </label>
                 <label>
                   Temporary password
                   <div className="password-field">
                     <TextInput
-                      name="password"
+                      name="newStaffPassword"
+                      value={password}
+                      onChange={event => setPassword(event.target.value)}
+                      autoComplete="new-password"
                       placeholder="At least 8 characters"
                       type={showPassword ? "text" : "password"}
                       minLength={8}

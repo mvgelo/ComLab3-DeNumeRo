@@ -104,6 +104,18 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid #b42
 .form-error, .auth-error { padding: 8px 12px; border-radius: var(--r-md); background: var(--red-100); color: var(--red-700); font-size: 13px; font-weight: 600; line-height: 1.45; animation: pop .2s var(--ease); }
 
 .assignment-box { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--green-50); }
+.check-group { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; }
+.check-group > legend { padding: 0 6px; color: var(--green-700); font-size: 13px; font-weight: 700; }
+.check-list { display: grid; gap: 6px; min-width: 0; }
+.check-list.subjects { max-height: 190px; overflow: auto; padding-right: 2px; }
+.check-list.grades { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.check-list label { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: #fff; color: var(--ink); font-weight: 400; cursor: pointer; }
+.check-list label:hover { border-color: var(--green-600); }
+.check-list label:has(:checked) { border-color: var(--green-600); background: var(--green-50); color: var(--green-700); }
+.check-list input { width: 18px; height: 18px; flex: none; }
+.check-list label span { min-width: 0; overflow-wrap: anywhere; }
+.assignment-count { color: var(--muted); font-weight: 600; }
+.form-note { padding: 8px 10px; border-radius: var(--r-sm); background: var(--amber-100, #fff4d6); color: #6b4e00; font-size: 12.5px; }
 .assignment-group { display: grid; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; }
 .assignment-group > legend { padding: 0 6px; color: var(--green-700); font-weight: 700; }
 .section-checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 6px; max-height: 220px; overflow: auto; min-width: 0; padding: 4px 0; border: 0; }
@@ -167,6 +179,13 @@ dialog { color: var(--ink); }
 .ui-confirm { width: min(440px, calc(100vw - 32px)); background: #fff; border-radius: var(--r-xl); box-shadow: var(--shadow-lg); overflow: auto; }
 .ui-confirm form { display: grid; gap: 10px; padding: 20px; }
 .ui-confirm p { color: var(--muted); line-height: 1.6; }
+.ui-confirm.kiosk { width: min(540px, calc(100vw - 32px)); }
+.ui-confirm.kiosk h2 { font-size: 24px; }
+.ui-confirm.kiosk p { font-size: 17px; line-height: 1.55; }
+.ui-confirm.kiosk .ui-confirm-actions { flex-direction: column-reverse; gap: 10px; }
+.ui-confirm.kiosk .ui-confirm-actions button { width: 100%; min-height: 54px; padding: 0 20px; border-radius: var(--r-md); font-size: 17px; }
+.ui-confirm.kiosk .ui-confirm-actions button[type="submit"] { border-color: var(--green-600); background: var(--green-600); color: #fff; }
+.ui-confirm.kiosk .ui-confirm-actions button[type="submit"]:hover { background: var(--green-700); }
 .ui-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 2px; }
 
 .registration-dialog { width: min(600px, calc(100vw - 32px)); }

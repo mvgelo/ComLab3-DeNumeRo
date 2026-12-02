@@ -7,16 +7,20 @@ import { needsStrand } from "@/lib/validation";
 import { GRADES } from "@/lib/school";
 import { Skeleton } from "@/app/components/ui/Skeleton";
 import AcademicSelect, { useSchoolOptions } from "@/app/components/AcademicSelect";
+import ConfirmDialog from "@/app/components/ui/ConfirmDialog";
+import StudentQrCard from "@/app/components/StudentQrCard";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
+  Camera,
   Check,
   ClipboardCheck,
   Laptop,
   PackageCheck,
+  Printer,
   QrCode,
   RefreshCw,
   UserRound,
@@ -185,6 +189,18 @@ export function Manual({ k }: { k: Kiosk }) {
   }
 
   return (
+    <>
+    <ConfirmDialog
+      kiosk
+      open={Boolean(k.offer) && k.step === "manual"}
+      title="Do you want to register your information in the system?"
+      message="We couldn’t find your Student ID/LRN. If you choose Yes, you add your contact details and get your own QR code, so next time you only need to scan it. If you choose No, your visit is still recorded, but your details are not saved."
+      confirmLabel="Yes, register me"
+      cancelLabel="No, just record my visit"
+      danger={false}
+      onConfirm={k.startRegistration}
+      onCancel={k.skipRegistration}
+    />
     <form className="kx-card narrow" onSubmit={submit}>
       <h2>Enter your details</h2>
       <Field label="Student ID / LRN">
@@ -253,6 +269,75 @@ export function Manual({ k }: { k: Kiosk }) {
       )}
       <button className="kx-btn plain" type="button" onClick={k.reset}>Back</button>
     </form>
+    </>
+  );
+}
+
+// ---------- register: contact details for a student who is new to the system ----------
+export function Register({ k }: { k: Kiosk }) {
+  const [contact, setContact] = useState({ phone: "", email: "", facebook: "" });
+  const set = (key: keyof typeof contact) => (value: string) => setContact(current => ({ ...current, [key]: value }));
+  const person = k.offer;
+  if (!person) return null;
+  return (
+    <form className="kx-card narrow" onSubmit={event => { event.preventDefault(); void k.submitRegistration(contact); }}>
+      <h2>Finish registering</h2>
+      <dl className="kx-facts">
+        <div><dt>Student</dt><dd>{person.fullName}</dd></div>
+        <div><dt>Student ID / LRN</dt><dd>{person.lrn}</dd></div>
+        <div><dt>Grade & section</dt><dd>{[person.grade, person.section, person.strand].filter(Boolean).join(" · ")}</dd></div>
+      </dl>
+      <p className="kx-muted">Add at least two ways to reach you. They are used when you borrow a device.</p>
+      <div className="kx-two">
+        <Field label="Phone">
+          <TextInput type="tel" value={contact.phone} onChange={e => set("phone")(e.target.value)} placeholder="09171234567" autoComplete="off" />
+        </Field>
+        <Field label="Facebook profile link">
+          <TextInput type="url" name="facebook" value={contact.facebook} onChange={e => set("facebook")(e.target.value)} placeholder="https://www.facebook.com/juan.delacruz" autoComplete="off" />
+        </Field>
+      </div>
+      <Field label="Email">
+        <TextInput type="email" value={contact.email} onChange={e => set("email")(e.target.value)} placeholder="e.g. juan@example.com" autoComplete="off" />
+      </Field>
+      <ErrorLine k={k} />
+      <button className="kx-btn green" type="submit" disabled={k.saving}>
+        {k.saving ? "Registering…" : "Register and get my QR"}
+      </button>
+      <button className="kx-btn plain" type="button" disabled={k.saving} onClick={k.cancelRegistration}>Back</button>
+    </form>
+  );
+}
+
+// ---------- registered: show the new QR ----------
+export function Registered({ k }: { k: Kiosk }) {
+  const person = k.registered;
+  if (!person) return null;
+  const { info } = person;
+  return (
+    <div className="kx-two-col kx-registered">
+      <div className="kx-card kx-qr-panel">
+        <StudentQrCard student={{ id: person.id, full_name: info.fullName, student_number: info.lrn, grade_level: info.grade, section: info.section, strand: info.strand }} />
+      </div>
+      <div className="kx-card">
+        <h2>You’re registered, {info.fullName.split(" ")[0]}!</h2>
+        <p className="kx-take-photo"><Camera aria-hidden="true" />Take a photo of your QR code.</p>
+        <p className="kx-muted">Next time, scan it at the kiosk instead of typing your details.</p>
+        <div className="kx-print">
+          <b>Want a printed copy?</b>
+          {k.printState === "sent" ? (
+            <p className="kx-sent" role="status"><Check aria-hidden="true" />Request sent. The administrators will print your QR.</p>
+          ) : (
+            <button type="button" className="kx-btn ghost-dark" disabled={k.printState === "sending"} onClick={() => void k.requestPrintedCopy()}>
+              <Printer aria-hidden="true" />
+              {k.printState === "sending" ? "Sending request…" : "Request a printed copy from the administrators"}
+            </button>
+          )}
+          <small className="kx-muted small">This may take a few days. You can come back later to collect it.</small>
+        </div>
+        <ErrorLine k={k} />
+        <button type="button" className="kx-btn green" onClick={k.continueRegistered}>Continue</button>
+      </div>
+    </div>
   );
 }
 
@@ -378,7 +463,7 @@ export function Choose({ k }: { k: Kiosk }) {
         <span className="kx-avatar" aria-hidden="true">{initials(student.fullName)}</span>
         <div>
           <h1>Hi, {student.fullName}</h1>
-          <p>{[student.grade, student.section].filter(Boolean).join(" · ") || "Student"}</p>
+          <p>{[student.grade, student.section].filter(Boolean).join(" · ") || "Student"}{student.unregistered ? " · Not registered" : ""}</p>
         </div>
       </div>
       <div className="kx-tiles">

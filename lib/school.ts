@@ -17,3 +17,15 @@ export function isIsoDay(value: string) {
   const time = Date.parse(value);
   return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
 }
+
+/**
+ * School year of a date, in Philippine time. A year starts in June, so June 2026 through May 2027
+ * is "S.Y. 2026-2027" (the May deactivation still belongs to the year that is ending).
+ */
+export function schoolYear(value: string | number | Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "numeric" }).formatToParts(new Date(value));
+  const year = Number(parts.find(part => part.type === "year")?.value);
+  const month = Number(parts.find(part => part.type === "month")?.value);
+  const start = month >= 6 ? year : year - 1;
+  return `S.Y. ${start}-${start + 1}`;
+}

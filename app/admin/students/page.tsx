@@ -8,18 +8,20 @@ import ResponsiveTable from "@/app/components/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RegisterModal from "../RegisterModal";
 import ManagementHeader from "../ManagementHeader";
-import { QrCode, Save, Trash2 } from "lucide-react";
+import { Printer, QrCode, Save, Trash2 } from "lucide-react";
 import Modal from "@/app/components/ui/Modal";
 import ConfirmDialog from "@/app/components/ui/ConfirmDialog";
 import EmptyState from "@/app/components/ui/EmptyState";
 import TableSkeleton from "@/app/components/ui/TableSkeleton";
 import { useToast } from "@/app/components/ui/Toast";
-import { GRADES } from "@/lib/school";
+import { GRADES, schoolYear } from "@/lib/school";
 import StudentQrCard from "@/app/components/StudentQrCard";
 import { sendJson } from "@/lib/http";
 
 type Student = {
   created_at: string;
+  registered_at: string | null;
+  qr_print_requested_at: string | null;
   id: string;
   student_number: string;
   full_name: string;
@@ -46,6 +48,7 @@ export default function RegisteredStudentsPage() {
   const [sectionFilter, setSectionFilter] = useState("");
   const [strandFilter, setStrandFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [printFilter, setPrintFilter] = useState("");
   const [registering, setRegistering] = useState(false);
   const toast = useToast();
   const [editing, setEditing] = useState(false);
@@ -78,6 +81,7 @@ export default function RegisteredStudentsPage() {
       (!sectionFilter || student.section === sectionFilter) &&
       (!strandFilter || student.strand === strandFilter) &&
       (!statusFilter || student.status === statusFilter) &&
+      (!printFilter || Boolean(student.qr_print_requested_at)) &&
       matchesSearch(
         [
           student.full_name,
@@ -90,8 +94,18 @@ export default function RegisteredStudentsPage() {
         ],
         search,
       )),
-    [students, search, canEdit, gradeFilter, sectionFilter, strandFilter, statusFilter],
+    [students, search, canEdit, gradeFilter, sectionFilter, strandFilter, statusFilter, printFilter],
   );
+  // One section per school year, newest first. A student belongs to the year they were registered in.
+  const groups = useMemo(() => {
+    const byYear = new Map<string, Student[]>();
+    for (const student of rows) {
+      const year = schoolYear(student.registered_at ?? student.created_at);
+      byYear.set(year, [...(byYear.get(year) ?? []), student]);
+    }
+    return [...byYear.entries()].sort(([a], [b]) => b.localeCompare(a));
+  }, [rows]);
+  const printRequests = students.filter(student => student.qr_print_requested_at).length;
 
   async function save() {
     setSaving(true);
@@ -137,6 +151,17 @@ export default function RegisteredStudentsPage() {
     setPendingDelete(null);
   }
 
+  async function markPrinted(student: Student) {
+    setError("");
+    const response = await sendJson("/api/admin/students/print-request", "DELETE", { id: student.id });
+    const result = await response.json() as { error?: string };
+    if (!response.ok) setError(result.error || "Unable to update the request.");
+    else {
+      toast("Print request cleared.");
+      await load();
+    }
+  }
+
   function update(id: string, field: keyof Student, value: string) {
     setDirty(current => Array.from(new Set([...current, id])));
     setStudents(current => current.map(student =>
@@ -150,107 +175,31 @@ export default function RegisteredStudentsPage() {
         : student));
   }
 
-  return (
-    <>
-      <ManagementHeader
-        title="Registered students"
-        description="Manage student details, registration status, and QR copies. Accounts expire three years after creation."
-      />
-      <section className="data-panel management-panel">
-        <div className="management-toolbar">
-          <ListFilters placeholder="Search students…" search={search} onSearch={setSearch} />
-          <div className="directory-filters">
-            <label>
-              Grade level
-              <select
-                value={gradeFilter}
-                disabled={editing}
-                onChange={event => {
-                  setGradeFilter(event.target.value);
-                  setSectionFilter("");
-                }}
-              >
-                <option value="">All grades</option>
-                {GRADES.map(grade => <option key={grade}>{grade}</option>)}
-              </select>
-            </label>
-            <label>
-              Section
-              <select value={sectionFilter} disabled={editing} onChange={event => setSectionFilter(event.target.value)}>
-                <option value="">All sections</option>
-                {sectionOptions.map(value => <option key={value}>{value}</option>)}
-              </select>
-            </label>
-            <label>
-              Strand
-              <select value={strandFilter} disabled={editing} onChange={event => setStrandFilter(event.target.value)}>
-                <option value="">All strands</option>
-                {strandOptions.map(value => <option key={value}>{value}</option>)}
-              </select>
-            </label>
-            <label>
-              Status
-              <select value={statusFilter} disabled={editing} onChange={event => setStatusFilter(event.target.value)}>
-                <option value="">All statuses</option>
-                <option>Active</option>
-                <option>Inactive</option>
-              </select>
-            </label>
-          </div>
-          {canEdit && (
-            <div className="row-actions directory-toolbar">
-              <button className="primary" disabled={editing} onClick={() => setRegistering(true)}>Add student</button>
-              {editing ? (
-                <>
-                  <button disabled={saving || !dirty.length} onClick={() => void save()}>
-                    <Save />
-                    {saving ? "Saving..." : `Save changes (${dirty.length})`}
-                  </button>
-                  <button
-                    disabled={saving}
-                    onClick={() => {
-                      setEditing(false);
-                      setDirty([]);
-                      void load();
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : <button onClick={() => setEditing(true)}>Edit students</button>}
-            </div>
-          )}
-        </div>
-        {error && <p className="form-error">{error}</p>}
-        <ResponsiveTable
-          label="Registered students"
-          selectionKey={[search, gradeFilter, sectionFilter, strandFilter, statusFilter].join("|")}
-          bulk={canEdit
-            ? {
-              kind: "students",
-              onDone: async () => {
-                setEditing(false);
-                setDirty([]);
-                await load();
-              },
-              editing,
-              disabled: saving || dirty.length > 0,
-              message: "This removes the selected student accounts, invalidates their QR cards, and deletes their attendance and loan history.",
-            }
-            : undefined}
-          headers={[
-            "Student",
-            "Student ID",
-            "Grade",
-            "Section",
-            "Strand",
-            ...(canEdit ? ["Contact details"] : []),
-            "Status",
-            "Actions",
-          ]}
-        >
-          {loading && <TableSkeleton columns={canEdit ? 8 : 7} />}
-          {rows.map(student => (
+  const headers = [
+    "Student",
+    "Student ID",
+    "Grade",
+    "Section",
+    "Strand",
+    ...(canEdit ? ["Contact details"] : []),
+    "Status",
+    "Actions",
+  ];
+  const bulk = canEdit
+    ? {
+      kind: "students",
+      onDone: async () => {
+        setEditing(false);
+        setDirty([]);
+        await load();
+      },
+      editing,
+      disabled: saving || dirty.length > 0,
+      message: "This removes the selected student accounts, invalidates their QR cards, and deletes their attendance and loan history.",
+    }
+    : undefined;
+
+  const renderRow = (student: Student) => (
             <tr key={student.id}>
               <td>
                 {editing ? (
@@ -261,7 +210,12 @@ export default function RegisteredStudentsPage() {
                     disabled={saving}
                     onChange={event => update(student.id, "full_name", event.target.value)}
                   />
-                ) : <b>{student.full_name}</b>}
+                ) : (
+                  <>
+                    <b>{student.full_name}</b>
+                    {student.qr_print_requested_at && <span className="chip warn print-chip">Print requested</span>}
+                  </>
+                )}
               </td>
               <td>
                 {editing ? (
@@ -373,14 +327,113 @@ export default function RegisteredStudentsPage() {
               <td>
                 <div className="row-actions">
                   <button onClick={() => setSelected(student)}><QrCode />QR</button>
+                  {canEdit && student.qr_print_requested_at && (
+                    <button disabled={editing} onClick={() => void markPrinted(student)}><Printer />Mark printed</button>
+                  )}
                   {canEdit && (
                     <button className="danger" onClick={() => setPendingDelete(student)}><Trash2 />Delete</button>
                   )}
                 </div>
               </td>
             </tr>
-          ))}
-        </ResponsiveTable>
+  );
+
+  return (
+    <>
+      <ManagementHeader
+        title="Registered students"
+        description="Manage student details, registration status, and QR copies, grouped by school year. Accounts expire three years after creation."
+      />
+      <section className="data-panel management-panel">
+        <div className="management-toolbar students-toolbar">
+          <ListFilters placeholder="Search students…" search={search} onSearch={setSearch} />
+          <div className="directory-filters">
+            <label>
+              Grade level
+              <select
+                value={gradeFilter}
+                disabled={editing}
+                onChange={event => {
+                  setGradeFilter(event.target.value);
+                  setSectionFilter("");
+                }}
+              >
+                <option value="">All grades</option>
+                {GRADES.map(grade => <option key={grade}>{grade}</option>)}
+              </select>
+            </label>
+            <label>
+              Section
+              <select value={sectionFilter} disabled={editing} onChange={event => setSectionFilter(event.target.value)}>
+                <option value="">All sections</option>
+                {sectionOptions.map(value => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label>
+              Strand
+              <select value={strandFilter} disabled={editing} onChange={event => setStrandFilter(event.target.value)}>
+                <option value="">All strands</option>
+                {strandOptions.map(value => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label>
+              Status
+              <select value={statusFilter} disabled={editing} onChange={event => setStatusFilter(event.target.value)}>
+                <option value="">All statuses</option>
+                <option>Active</option>
+                <option>Inactive</option>
+              </select>
+            </label>
+            <label>
+              QR copies
+              <select value={printFilter} disabled={editing} onChange={event => setPrintFilter(event.target.value)}>
+                <option value="">All students</option>
+                <option value="requested">Print requested ({printRequests})</option>
+              </select>
+            </label>
+          </div>
+          {canEdit && (
+            <div className="row-actions directory-toolbar">
+              <button className="primary" disabled={editing} onClick={() => setRegistering(true)}>Add student</button>
+              {editing ? (
+                <>
+                  <button disabled={saving || !dirty.length} onClick={() => void save()}>
+                    <Save />
+                    {saving ? "Saving..." : `Save changes (${dirty.length})`}
+                  </button>
+                  <button
+                    disabled={saving}
+                    onClick={() => {
+                      setEditing(false);
+                      setDirty([]);
+                      void load();
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : <button onClick={() => setEditing(true)}>Edit students</button>}
+            </div>
+          )}
+        </div>
+        {error && <p className="form-error">{error}</p>}
+        {loading && !students.length ? (
+          <ResponsiveTable label="Registered students" headers={headers}>
+            <TableSkeleton columns={headers.length} />
+          </ResponsiveTable>
+        ) : groups.map(([year, list]) => (
+          <section className="staff-group year-group" key={year} aria-label={year}>
+            <h3>{year} <small>{list.length} {list.length === 1 ? "student" : "students"}</small></h3>
+            <ResponsiveTable
+              label={`Registered students ${year}`}
+              selectionKey={[year, search, gradeFilter, sectionFilter, strandFilter, statusFilter, printFilter].join("|")}
+              bulk={bulk}
+              headers={headers}
+            >
+              {list.map(student => renderRow(student))}
+            </ResponsiveTable>
+          </section>
+        ))}
         {!loading && !rows.length && (
           <EmptyState title="No students found" hint="Change the filters or add a student." />
         )}
