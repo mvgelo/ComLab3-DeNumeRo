@@ -8,7 +8,7 @@ import { APPROVAL_QR_PREFIX, QR_PREFIX, attemptAllowed, hashToken, isApprovalQr,
 //   * a personal QR made under My account (STAFF:<random secret>; only its hash is stored).
 export async function POST(request: Request) {
   const { code } = await request.json() as { code?: string };
-  if (!isApprovalQr(code) && !isStaffQr(code)) return fail("That is not a staff sign-in QR code.", 400);
+  if (typeof code !== "string" || (!isApprovalQr(code) && !isStaffQr(code))) return fail("That is not a staff sign-in QR code.", 400);
   const db = serviceClient();
   if (!(await attemptAllowed(db, "staff-qr", "all", 20))) return fail("Too many attempts. Wait a minute and try again.", 429);
   let staffId: string | null = null;

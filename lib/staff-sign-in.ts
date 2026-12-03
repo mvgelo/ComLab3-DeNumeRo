@@ -8,12 +8,12 @@ export const QR_PREFIX = "STAFF:";
 // The QR every staff member already has (printed copies included): "ADMIN:" plus the code on their profile.
 // At the login page it signs them in; at the kiosk it only approves returns when the person is an administrator.
 export const APPROVAL_QR_PREFIX = "ADMIN:";
-export const isApprovalQr = (value: unknown): value is string =>
+export const isApprovalQr = (value: unknown): boolean =>
   typeof value === "string" && /^ADMIN:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 export const newToken = () => randomBytes(32).toString("base64url");
-export const isStaffQr = (value: unknown): value is string =>
+export const isStaffQr = (value: unknown): boolean =>
   typeof value === "string" && /^STAFF:[A-Za-z0-9_-]{43}$/.test(value);
 export const isSimplePin = (pin: string) =>
   /^(\d)\1{5}$/.test(pin) || "0123456789012".includes(pin) || "9876543210987".includes(pin);
