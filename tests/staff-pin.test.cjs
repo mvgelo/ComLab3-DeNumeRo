@@ -46,3 +46,27 @@ test('two administrators who already share a PIN are both reported, so the sign-
   const shared = [{ staff_id: 'x', pin_hash: hashPin('555123') }, { staff_id: 'y', pin_hash: hashPin('555123') }];
   assert.deepEqual((await staffByLoginPin(database(shared), '555123')).sort(), ['x', 'y']);
 });
+
+test('staff QR secrets are sealed, can be opened again, and reject tampering or another key', () => {
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key-one';
+  const staff = load('lib/staff-sign-in.ts', { '@/lib/supabase/server': { createClient: async () => ({}) } });
+  const token = staff.newToken();
+  const sealed = staff.sealToken(token);
+  assert.ok(sealed && !sealed.includes(token));
+  assert.equal(staff.openToken(sealed), token);
+  assert.equal(staff.openToken(sealed.slice(0, -2) + 'AA'), null);
+  assert.equal(staff.openToken(null), null);
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key-two';
+  assert.equal(staff.openToken(sealed), null);
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  assert.equal(staff.sealToken(token), null);
+});
+
+test('the QR staff already have (ADMIN: + profile code) is accepted for sign-in, and look-alikes are not', () => {
+  const staff = load('lib/staff-sign-in.ts', { '@/lib/supabase/server': { createClient: async () => ({}) } });
+  const code = '3f2c9a10-5b7e-4c1d-9a0e-1234567890ab';
+  assert.equal(staff.isApprovalQr('ADMIN:' + code), true);
+  assert.equal(staff.isApprovalQr('ADMIN:' + code.toUpperCase()), true);
+  for (const bad of ['STAFF:' + code, 'ADMIN:', 'ADMIN:abc', 'ADMIN:' + code + 'x', ' ADMIN:' + code, null, undefined, 42]) assert.equal(staff.isApprovalQr(bad), false, String(bad));
+  assert.equal(staff.APPROVAL_QR_PREFIX, 'ADMIN:');
+});

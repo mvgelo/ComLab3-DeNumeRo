@@ -65,6 +65,8 @@ export async function POST(request: Request) {
       approval,
       guest_kind: body.visitorKind,
       guest_lrn: body.visitorKind === EXTERNAL_STUDENT ? body.visitorLrn : null,
+      guest_grade: body.visitorKind === EXTERNAL_STUDENT ? cleanText(body.visitorGrade) : null,
+      guest_section: body.visitorKind === EXTERNAL_STUDENT ? cleanText(body.visitorSection) : null,
     });
     if (error) {
       const failure = borrowError(error);

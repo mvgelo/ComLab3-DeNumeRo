@@ -361,6 +361,8 @@ export function useKiosk() {
           organization: guest.organization,
           visitorKind: guest.visitorKind,
           visitorLrn: guest.visitorLrn,
+          visitorGrade: guest.visitorGrade,
+          visitorSection: guest.visitorSection,
           submissionKey: guest.key,
           approvalPin,
         },

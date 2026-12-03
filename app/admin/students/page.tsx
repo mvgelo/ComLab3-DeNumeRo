@@ -3,7 +3,6 @@ import AcademicSelect, { useSchoolOptions } from "@/app/components/AcademicSelec
 import TextInput from "@/app/components/TextInput";
 import ListFilters from "@/app/components/ListFilters";
 import { matchesSearch } from "@/lib/search";
-import { needsStrand } from "@/lib/validation";
 import ResponsiveTable from "@/app/components/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RegisterModal from "../RegisterModal";
@@ -260,7 +259,6 @@ export default function RegisteredStudentsPage() {
               <td>
                 {!editing ? (student.strand || "—") : (
                   <AcademicSelect
-                    required={needsStrand(student.grade_level)}
                     label="Strand"
                     value={student.strand || ""}
                     disabled={!canEdit || !editing || saving}

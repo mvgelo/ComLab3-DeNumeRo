@@ -50,6 +50,8 @@ export type Borrowing = {
       section: string;
       role?: string;
       course?: string;
+      visitor_kind?: string | null;
+      visitor_lrn?: string | null;
     }
     | null;
   equipment: Equipment | null;

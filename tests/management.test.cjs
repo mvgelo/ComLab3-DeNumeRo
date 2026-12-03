@@ -24,7 +24,7 @@ test('names accept accents and punctuation but no numbers; LRNs preserve leading
 test('grade-specific student rules and Facebook URL validation return precise fields',()=>{
  const base={studentNumber:'001234567890',name:'JUAN CRUZ',grade:'GRADE 7',section:'A',status:'Active'};
  assert.deepEqual(studentErrors(base),{});
- assert.ok(studentErrors({...base,grade:'GRADE 12'}).strand);
+ assert.deepEqual(studentErrors({...base,grade:'GRADE 12'}),{}); // strand is optional
  assert.ok(studentErrors({...base,section:''}).section);
  assert.ok(studentErrors({...base,facebook:'Juan Cruz'}).facebook);
  for(const url of ['https://www.facebook.com/juan','https://facebook.com/profile.php?id=123'])assert.equal(isFacebookLink(url),true);

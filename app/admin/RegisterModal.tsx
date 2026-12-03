@@ -7,7 +7,6 @@ import DeviceQrCard from "@/app/components/DeviceQrCard";
 import StudentQrCard, { type StudentQrDetails } from "@/app/components/StudentQrCard";
 
 import AcademicSelect, { useSchoolOptions } from "@/app/components/AcademicSelect";
-import { needsStrand } from "@/lib/validation";
 import { BATCH_EXAMPLES, EQUIPMENT_TYPES, equipmentAsset, equipmentErrors } from "@/lib/equipment-validation";
 import { studentErrors } from "@/lib/student-validation";
 import { parseCsv } from "@/lib/csv";
@@ -307,7 +306,7 @@ export default function RegisterModal({ kind, onClose, onSaved }: {
                       </label>
                     </div>
                     <label>
-                      {needsStrand(grade) ? "Strand (required)" : "Strand (if applicable)"}
+                      Strand (optional)
                       <AcademicSelect
                         name="strand"
                         label="Strand"
@@ -315,7 +314,6 @@ export default function RegisterModal({ kind, onClose, onSaved }: {
                         onChange={setStrand}
                         options={options.strands}
                         allowCustom
-                        required={needsStrand(grade)}
                         {...field("strand")}
                       />
                       {hint("strand")}

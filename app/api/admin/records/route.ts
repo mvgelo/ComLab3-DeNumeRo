@@ -4,7 +4,7 @@ import { requireStaff } from "@/lib/staff";
 import { readPages } from "@/lib/pages";
 import { phDay } from "@/lib/school";
 
-const BORROWING_COLUMNS = "id,borrowed_at,returned_at,due_at,contact_phone,contact_email,contact_facebook,student:students(full_name,student_number,grade_level,section,role,course),equipment(id,name,asset_code,status,device_type,model,manufacturer_serial,condition),approver:profiles!borrowing_logs_return_approved_by_fkey(full_name)";
+const BORROWING_COLUMNS = "id,borrowed_at,returned_at,due_at,contact_phone,contact_email,contact_facebook,student:students(full_name,student_number,grade_level,section,role,course,visitor_kind,visitor_lrn),equipment(id,name,asset_code,status,device_type,model,manufacturer_serial,condition),approver:profiles!borrowing_logs_return_approved_by_fkey(full_name)";
 
 // scope=today is the lightweight overview: today's attendance count, open loans and device totals.
 // Without it the full records (every loan, device and subject this staff member may see) are returned.

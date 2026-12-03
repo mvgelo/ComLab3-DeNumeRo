@@ -297,3 +297,5 @@ tr.row-overdue:hover td { background: #fbe9e7 !important; }
   .directory-filters { width: 100%; }
   .directory-filters label { flex: 1 1 130px; justify-content: space-between; }
 }
+
+.cell-sub { display: block; color: var(--muted); font-size: 12px; }

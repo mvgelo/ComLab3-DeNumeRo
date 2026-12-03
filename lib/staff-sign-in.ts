@@ -1,9 +1,15 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { pinMatches } from "@/lib/approval-pin";
 
 export const QR_PREFIX = "STAFF:";
+
+// The QR every staff member already has (printed copies included): "ADMIN:" plus the code on their profile.
+// At the login page it signs them in; at the kiosk it only approves returns when the person is an administrator.
+export const APPROVAL_QR_PREFIX = "ADMIN:";
+export const isApprovalQr = (value: unknown): value is string =>
+  typeof value === "string" && /^ADMIN:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 export const newToken = () => randomBytes(32).toString("base64url");
@@ -53,4 +59,40 @@ export async function staffByLoginPin(db: SupabaseClient, pin: string) {
 /** True when another administrator already uses this sign-in PIN. A PIN on its own must identify one person. */
 export async function loginPinInUse(db: SupabaseClient, pin: string, exceptId: string) {
   return (await matching(pin, (await loginPins(db)).filter(row => row.staff_id !== exceptId))).length > 0;
+}
+
+// The QR secret is stored twice: hashed (used to check a scan) and sealed with AES-256-GCM so an
+// administrator can show the same QR again. The sealing key comes from the server-only service key,
+// so a copy of the database alone cannot be used to sign in.
+const sealingKey = () => createHash("sha256").update("staff-qr-v1:" + (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "")).digest();
+
+export function sealToken(token: string): string | null {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", sealingKey(), iv);
+  const body = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), body].map(part => part.toString("base64url")).join(".");
+}
+
+/** The original secret, or null when it was never stored, was sealed with another key, or was altered. */
+export function openToken(sealed: string | null | undefined): string | null {
+  if (!sealed) return null;
+  try {
+    const [iv, tag, body] = sealed.split(".").map(part => Buffer.from(part, "base64url"));
+    const decipher = createDecipheriv("aes-256-gcm", sealingKey(), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
+  } catch {
+    return null;
+  }
+}
+
+/** Creates a new sign-in QR for a staff member. The previous QR stops working immediately. */
+export async function issueStaffQr(db: SupabaseClient, staffId: string) {
+  const token = newToken();
+  const { error } = await db.from("staff_login_codes").upsert(
+    { staff_id: staffId, token_hash: hashToken(token), token_enc: sealToken(token), created_at: new Date().toISOString() },
+    { onConflict: "staff_id" },
+  );
+  return error ? null : QR_PREFIX + token;
 }

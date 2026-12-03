@@ -1,5 +1,14 @@
 # Change notes (moved from the old README)
 
+## Optional strand, guest grade and section, staff sign-in QR
+
+- Apply `supabase/migrations/0016_optional_strand_guest_details_staff_qr.sql`.
+- Strand is optional for every grade level (kiosk manual entry, kiosk registration, Add student, Edit students, and the database rule). At the kiosk it is only compared with the registered account when the person chose one.
+- Guests who are "Student from another school" now give their grade or year level and section as well as their LRN. Active borrowings shows the LRN in Student ID, the grade and section in Grade & section, and the school underneath.
+- Staff accounts: the QR button shows the QR every staff member already has (the printed one, `ADMIN:` plus the code on their profile). Nothing is created or replaced, so printed copies keep working.
+- That same QR now signs staff in at the login page (QR code tab), for administrators and teachers. At the kiosk it still only approves returns for administrators. QR codes made under My account (`STAFF:`) keep working too.
+- Because the printed QR now opens a full staff session, treat printed copies as passwords. Replacing the approval QR from the Approval QR dialog also changes the QR that signs that administrator in.
+
 ## PIN sign-in without email
 
 - Administrators sign in with their 6-digit sign-in PIN alone. Each PIN must be unique to one administrator, and saving a PIN that another administrator already uses is refused. Attempts are limited to 10 a minute across the site and 5 a minute per client.

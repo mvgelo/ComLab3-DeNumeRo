@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { normalizeLabel, normalizeStudentNumber, isValidLrn, isValidName, needsStrand } from "@/lib/validation";
+import { normalizeLabel, normalizeStudentNumber, isValidLrn, isValidName } from "@/lib/validation";
 import { GRADE_PATTERN } from "@/lib/school";
 
 const COLUMNS = "id,full_name,role,grade_level,section,strand,status,qr_registered,created_at";
@@ -13,7 +13,6 @@ export function unregisteredDetailsError(body: Record<string, string>) {
   if (!isValidLrn(normalizeStudentNumber(body.studentNumber || body.lrn))) return "Enter your 12-digit Student ID/LRN.";
   if (!isValidName(body.fullName || "")) return "Enter your full name using letters, not numbers.";
   if (!GRADE_PATTERN.test(normalizeLabel(body.grade)) || !body.section?.trim()) return "Choose your grade level and section.";
-  if (needsStrand(body.grade) && !body.strand?.trim()) return "Choose your strand for Grade 11 or Grade 12.";
   return "";
 }
 
@@ -99,7 +98,8 @@ export async function resolveKioskStudent(db: SupabaseClient, body: Record<strin
     ["full name", data.full_name, body.fullName],
     ["grade", data.grade_level, body.grade],
     ["section", data.section, body.section],
-    ["strand", data.strand, body.strand],
+    // Strand is optional: it is only compared when the person chose one.
+    ...(body.strand?.trim() ? [["strand", data.strand, body.strand]] : []),
   ];
   const mismatched = fields.filter(([, saved, supplied]) => normalizeLabel(saved) !== normalizeLabel(supplied)).map((
     [label],

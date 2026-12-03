@@ -91,9 +91,28 @@ test('pending-loan lookups never create a row', async () => {
 
 test('No still needs valid details', async () => {
   await assert.rejects(resolveKioskStudent(database([]), { ...details, studentNumber: '12', unregistered: 'true' }), /12-digit/);
-  await assert.rejects(resolveKioskStudent(database([]), { ...details, grade: 'GRADE 11', strand: '', unregistered: 'true' }), /strand/);
+  await assert.rejects(resolveKioskStudent(database([]), { ...details, section: '', unregistered: 'true' }), /grade level and section/);
 });
 
 test('registered students still need matching details without the No flag', async () => {
   await assert.rejects(resolveKioskStudent(database([]), details), /No registered account/);
+});
+
+test('strand is optional when typing details, and only compared when one is given', async () => {
+  const senior = { ...registered, grade_level: 'GRADE 11', section: 'RIZAL', strand: 'STEM' };
+  const typed = { studentNumber: '123456789012', fullName: 'Juan Cruz', grade: 'GRADE 11', section: 'Rizal' };
+  assert.equal((await resolveKioskStudent(database([senior]), typed)).id, 'abc');
+  await assert.rejects(resolveKioskStudent(database([senior]), { ...typed, strand: 'ABM' }), /strand/);
+  const created = [];
+  await resolveKioskStudent(database(created), { ...typed, unregistered: 'true' });
+  assert.equal(created.length, 1);
+});
+
+test('a guest who is a student from another school needs an LRN, grade and section', () => {
+  const { guestDetailsError } = load('lib/guest.ts');
+  const base = { fullName: 'Ana Reyes', organization: 'Laguna State Polytechnic University', visitorKind: 'Student from another school', visitorLrn: '123456789012', visitorGrade: '1st Year', visitorSection: 'BSIT 1A' };
+  assert.equal(guestDetailsError(base), '');
+  assert.match(guestDetailsError({ ...base, visitorSection: '' }), /section/);
+  assert.match(guestDetailsError({ ...base, visitorGrade: '' }), /section/);
+  assert.equal(guestDetailsError({ ...base, visitorKind: 'Parent', visitorLrn: '', visitorGrade: '', visitorSection: '' }), '');
 });

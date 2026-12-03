@@ -172,6 +172,8 @@ export default function AdminPage() {
       [
         row.student?.full_name,
         row.student?.student_number,
+        row.student?.visitor_lrn,
+        row.student?.course,
         row.student?.grade_level,
         row.student?.section,
         row.equipment?.asset_code,
@@ -298,11 +300,10 @@ export default function AdminPage() {
                 {activeRows.map(row => (
                   <tr key={row.id} className={isOverdue(row) ? "row-overdue" : ""}>
                     <td><b>{row.student?.full_name}</b></td>
-                    <td>{row.student?.role === "Guest" ? "Guest" : row.student?.student_number}</td>
+                    <td>{row.student?.role === "Guest" ? row.student.visitor_lrn || "Guest" : row.student?.student_number}</td>
                     <td>
-                      {row.student?.role === "Guest"
-                        ? row.student.course
-                        : [row.student?.grade_level, row.student?.section].filter(Boolean).join(" · ")}
+                      {[row.student?.grade_level, row.student?.section].filter(Boolean).join(" · ") || (row.student?.role === "Guest" ? "-" : "")}
+                      {row.student?.role === "Guest" && row.student.course && <small className="cell-sub">{row.student.course}</small>}
                     </td>
                     <td>{row.equipment?.device_type} {row.equipment?.model}</td>
                     <td><code>{row.equipment?.asset_code}</code></td>

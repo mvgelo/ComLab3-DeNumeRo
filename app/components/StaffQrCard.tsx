@@ -32,8 +32,8 @@ export default function StaffQrCard({ staff }: { staff: StaffQrDetails }) {
     ctx.drawImage(qr.current, 130, 190, 500, 500);
     ctx.font = "700 22px Arial";
     ctx.fillStyle = "#167455";
-    ctx.fillText("Keep this QR private.", 380, 760, 640);
-    ctx.fillText("DiNumeRo STAFF QR", 380, 820);
+    ctx.fillText("Keep private. Scans sign you in.", 380, 760, 640);
+    ctx.fillText("DiNumeRo STAFF SIGN-IN QR", 380, 820);
   }, [staff.name, staff.qrValue, roleLabel]);
 
   function download() {
@@ -46,7 +46,7 @@ export default function StaffQrCard({ staff }: { staff: StaffQrDetails }) {
 
   return <article className="student-qr-card">
     <div hidden aria-hidden="true"><QRCodeCanvas ref={qr} value={staff.qrValue} size={500} level="H" marginSize={2} /></div>
-    <canvas ref={card} width={760} height={900} role="img" aria-label={`DiNumeRo staff QR: ${staff.name}, ${roleLabel}`} />
+    <canvas ref={card} width={760} height={900} role="img" aria-label={`DiNumeRo staff sign-in QR: ${staff.name}, ${roleLabel}`} />
     <button type="button" onClick={download}><Download />Download labeled QR</button>
   </article>;
 }

@@ -109,7 +109,7 @@ export default function QuickSignIn() {
       </div>
       {qr && (
         <Modal title="Your sign-in QR" onClose={() => setQr(null)}>
-          <p>{qr.name}. Download it now. It is shown only once and cannot be recovered.</p>
+          <p>{qr.name}. Download it now. It works alongside the QR you already have.</p>
           <div className="branded-qr">
             <QRCodeCanvas id="staff-sign-in-qr" value={qr.qrValue} size={240} level="H" marginSize={2} />
           </div>

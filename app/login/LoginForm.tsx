@@ -152,7 +152,7 @@ export default function LoginForm({ role }: { role: Role }) {
 
         {method === "qr" && (
           <div className="login-quick">
-            <p className="login-hint">Scan your personal staff QR code. You can create or replace it under My account after signing in with your password.</p>
+            <p className="login-hint">Scan your staff QR code. Your administrator can show it again from Staff accounts if you lose it.</p>
             {error && <p className="form-error" role="alert">{error}</p>}
             <button type="button" className="login-submit" disabled={loading} onClick={() => { setError(""); setScanning(true); }}>
               <QrCode />

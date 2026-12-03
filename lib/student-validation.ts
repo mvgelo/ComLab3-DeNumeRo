@@ -7,7 +7,6 @@ import {
   isValidName,
   isValidLrn,
   isFacebookLink,
-  needsStrand,
 } from "@/lib/validation";
 import { GRADE_PATTERN } from "@/lib/school";
 
@@ -36,8 +35,6 @@ export function studentErrors(item: StudentInput): Record<string, string> {
   if (!isValidEmail(normalizeEmail(item.email))) errors.email = "Enter a valid email, for example juan@example.com.";
   if (!isValidPhPhone(normalizePhone(item.phone)))
     errors.phone = "Enter an 11-digit mobile number starting with 09, or +639 followed by 9 digits.";
-  if (needsStrand(item.grade || "") && !item.strand?.trim())
-    errors.strand = "Choose a strand for Grade 11 or Grade 12.";
   if (!isFacebookLink(item.facebook || ""))
     errors.facebook = "Enter a Facebook profile link, for example https://www.facebook.com/juan.delacruz.";
   return errors;

@@ -47,6 +47,8 @@ export async function POST(request: Request) {
       selected_session: role === "Guest" ? body.sessionId || null : null,
       guest_kind: role === "Guest" ? body.visitorKind : null,
       guest_lrn: role === "Guest" && body.visitorKind === EXTERNAL_STUDENT ? body.visitorLrn : null,
+      guest_grade: role === "Guest" && body.visitorKind === EXTERNAL_STUDENT ? normalizeLabel(body.visitorGrade) : null,
+      guest_section: role === "Guest" && body.visitorKind === EXTERNAL_STUDENT ? normalizeLabel(body.visitorSection) : null,
       duration: transactionDuration(body.durationMs),
     });
     if (error) return fail("Unable to record this visit. Check the details and try again.");

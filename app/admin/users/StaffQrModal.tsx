@@ -6,6 +6,7 @@ import StaffQrCard from "@/app/components/StaffQrCard";
 type Person = { id: string; full_name: string; role: "Admin" | "Teacher" };
 
 // Shows a staff member's existing QR, the same way Registered students shows a student's.
+// It only displays the QR they already have; it never creates or replaces one.
 export default function StaffQrModal({ person, onClose }: { person: Person; onClose: () => void }) {
   const [qrValue, setQrValue] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -25,7 +26,7 @@ export default function StaffQrModal({ person, onClose }: { person: Person; onCl
   }, [person.id]);
 
   return (
-    <Modal title={`${person.full_name} QR`} onClose={onClose} hideTitle>
+    <Modal title={`${person.full_name} sign-in QR`} onClose={onClose} hideTitle>
       {qrValue
         ? <StaffQrCard staff={{ name: person.full_name, role: person.role, qrValue }} />
         : error ? <p className="form-error" role="alert">{error}</p> : <p role="status">Loading QR…</p>}

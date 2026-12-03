@@ -3,7 +3,6 @@ import BrandMarks from "@/app/components/BrandMarks";
 import { EXTERNAL_STUDENT, VISITOR_KINDS } from "@/lib/guest";
 import TextInput from "@/app/components/TextInput";
 import SecretInput from "@/app/components/SecretInput";
-import { needsStrand } from "@/lib/validation";
 import { GRADES } from "@/lib/school";
 import { Skeleton } from "@/app/components/ui/Skeleton";
 import AcademicSelect, { useSchoolOptions } from "@/app/components/AcademicSelect";
@@ -248,10 +247,9 @@ export function Manual({ k }: { k: Kiosk }) {
           />
         </Field>
       </div>
-      <Field label={needsStrand(form.grade) ? "Strand (required)" : "Strand (if applicable)"}>
+      <Field label="Strand (optional)">
         <AcademicSelect
           label="Strand"
-          required={needsStrand(form.grade)}
           value={form.strand}
           onChange={set("strand")}
           options={options.strands}
@@ -619,6 +617,8 @@ export function GuestBorrower({ k }: { k: Kiosk }) {
   const [name, setName] = useState(k.guest?.fullName || "");
   const [visitorKind, setVisitorKind] = useState(k.guest?.visitorKind || "");
   const [visitorLrn, setVisitorLrn] = useState(k.guest?.visitorLrn || "");
+  const [visitorGrade, setVisitorGrade] = useState(k.guest?.visitorGrade || "");
+  const [visitorSection, setVisitorSection] = useState(k.guest?.visitorSection || "");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [organization, setOrganization] = useState(k.guest?.organization || "");
   const [sessions, setSessions] = useState<{ id: string; subjectName: string; startedAt: string }[]>([]);
@@ -664,6 +664,8 @@ export function GuestBorrower({ k }: { k: Kiosk }) {
           organization: organization.trim(),
           visitorKind,
           visitorLrn: visitorKind === EXTERNAL_STUDENT ? visitorLrn : "",
+          visitorGrade: visitorKind === EXTERNAL_STUDENT ? visitorGrade.trim() : "",
+          visitorSection: visitorKind === EXTERNAL_STUDENT ? visitorSection.trim() : "",
         };
         if (action === "borrow") k.startGuest(details);
         else void k.submitGuestAttendance(details, session);
@@ -697,6 +699,16 @@ export function GuestBorrower({ k }: { k: Kiosk }) {
             onChange={event => setVisitorLrn(event.target.value)}
           />
         </Field>
+      )}
+      {visitorKind === EXTERNAL_STUDENT && (
+        <div className="kx-two">
+          <Field label="Grade or year level">
+            <TextInput required maxLength={40} placeholder="e.g. Grade 10" value={visitorGrade} onChange={event => setVisitorGrade(event.target.value)} />
+          </Field>
+          <Field label="Section">
+            <TextInput required maxLength={40} placeholder="e.g. Rizal" value={visitorSection} onChange={event => setVisitorSection(event.target.value)} />
+          </Field>
+        </div>
       )}
       <Field label="School or organization">
         <TextInput

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { fail, NO_STORE } from "@/lib/api";
 import { hashPin, isValidPin } from "@/lib/approval-pin";
 import { requireStaff, serviceClient } from "@/lib/staff";
-import { QR_PREFIX, attemptAllowed, hashToken, isSimplePin, loginPinInUse, newToken } from "@/lib/staff-sign-in";
+import { attemptAllowed, isSimplePin, issueStaffQr, loginPinInUse } from "@/lib/staff-sign-in";
 
 // Each staff member manages their own quick sign-in: a QR (everyone) and a PIN (administrators).
 export async function GET() {
@@ -18,11 +18,10 @@ export async function POST(request: Request) {
   const { kind, pin } = await request.json() as { kind?: string; pin?: string };
   const db = serviceClient();
   if (kind === "qr") {
-    const token = newToken();
-    const { error } = await db.from("staff_login_codes").upsert({ staff_id: auth.user.id, token_hash: hashToken(token), created_at: new Date().toISOString() }, { onConflict: "staff_id" });
-    if (error) return fail("Unable to create the QR code.", 400);
+    const qrValue = await issueStaffQr(db, auth.user.id);
+    if (!qrValue) return fail("Unable to create the QR code.", 400);
     const { data: profile } = await db.from("profiles").select("full_name").eq("id", auth.user.id).maybeSingle();
-    return NextResponse.json({ name: profile?.full_name || "Staff", qrValue: QR_PREFIX + token }, { headers: NO_STORE });
+    return NextResponse.json({ name: profile?.full_name || "Staff", qrValue }, { headers: NO_STORE });
   }
   if (kind === "pin") {
     if (auth.role !== "Admin") return fail("Only administrators can use a sign-in PIN.", 403);
@@ -43,6 +42,6 @@ export async function DELETE(request: Request) {
   if (auth.error) return auth.error;
   const { kind } = await request.json() as { kind?: string };
   if (kind !== "qr" && kind !== "pin") return fail("Choose a QR code or a PIN.", 400);
-  const { error } = await serviceClient().from("staff_login_codes").update(kind === "qr" ? { token_hash: null } : { pin_hash: null }).eq("staff_id", auth.user.id);
+  const { error } = await serviceClient().from("staff_login_codes").update(kind === "qr" ? { token_hash: null, token_enc: null } : { pin_hash: null }).eq("staff_id", auth.user.id);
   return error ? fail("Unable to remove it.", 400) : NextResponse.json({ ok: true }, { headers: NO_STORE });
 }

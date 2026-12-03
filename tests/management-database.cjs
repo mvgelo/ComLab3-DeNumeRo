@@ -12,8 +12,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[admin]);
  const subject=(await db.query('select id from subjects limit 1')).rows[0].id;
  const pupil=(await db.query("insert into students(student_number,full_name,role,course,year_level,grade_level,section,strand,qr_registered) values('123456789012','JUAN CRUZ','Student','RIZAL','GRADE 11','GRADE 11','RIZAL','STEM',true) returning id")).rows[0].id;
- await test('registered student validation rejects numeric names, malformed LRNs, missing section and senior strand',async()=>{
-  for(const patch of ["full_name='JUAN 123'","student_number='123'","section=''","strand=''","facebook='juan.cruz'"])await assert.rejects(db.exec('update students set '+patch));
+ await test('registered student validation rejects numeric names, malformed LRNs, missing section; strand is optional',async()=>{
+  for(const patch of ["full_name='JUAN 123'","student_number='123'","section=''","facebook='juan.cruz'"])await assert.rejects(db.exec('update students set '+patch));
+  await db.exec("update students set strand=''"); // optional for every grade
   await db.exec("update students set facebook='https://www.facebook.com/juan.cruz'");
  });
  await test('sections belong to their own grade',async()=>{
